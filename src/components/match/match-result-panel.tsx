@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, RefreshCcw, Shuffle, StarOff } from 'lucide-react';
 import type { MatchLiveRecentChange } from '#domain/balance';
+import type { DraftTeam } from '#domain/draft';
 import type { MatchResultData, Role, SwapSource } from '../../types';
 import type { UserSheetEntry } from '../../utils/user-sheet';
 import { MatchCollaborationActivity } from './match-collaboration-activity';
@@ -8,6 +9,7 @@ import MatchResult from './result';
 
 interface MatchResultPanelProps {
     alternatives: MatchResultData[];
+    firstAttackTeam?: DraftTeam | null;
     ignorePreferences: boolean;
     isBalancing: boolean;
     isReady: boolean;
@@ -34,6 +36,7 @@ interface MatchResultPanelProps {
  */
 export function MatchResultPanel({
     alternatives,
+    firstAttackTeam,
     ignorePreferences,
     isBalancing,
     isReady,
@@ -139,6 +142,7 @@ export function MatchResultPanel({
                     >
                         <MatchResult
                             matchResult={result}
+                            firstAttackTeam={firstAttackTeam}
                             onSlotClick={onSlotClick}
                             swapSource={swapSource}
                             alternatives={alternatives}

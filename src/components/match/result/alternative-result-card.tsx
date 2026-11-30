@@ -1,13 +1,16 @@
 import { ArrowLeftRight, Ban, Check, ShieldCheck, ShieldQuestion, Star } from 'lucide-react';
+import type { DraftTeam } from '#domain/draft';
 import { formatRank, TIER_LABEL_MAP } from '../../../constants';
 import type { MatchResultData, Player, Role, Tier } from '../../../types';
 import { getTierImage } from '../../../utils/tier';
 import { formatAverageTierDifference } from '../../../utils/match-balance';
 import { DamageIcon, SupportIcon, TankIcon } from '../../roles/icon';
+import { getMatchTeamColors } from './team-colors';
 
 interface AlternativeResultCardProps {
     candidate: MatchResultData;
     currentResult: MatchResultData;
+    firstAttackTeam?: DraftTeam | null;
     isCurrent?: boolean;
     onApply?: () => void;
     showComposition?: boolean;
@@ -201,11 +204,13 @@ const formatScore = (score: number): string => NUMBER_FORMATTER.format(Math.roun
 export function AlternativeResultCard({
     candidate,
     currentResult,
+    firstAttackTeam,
     isCurrent = false,
     onApply,
     showComposition = false,
 }: AlternativeResultCardProps) {
     const metrics = candidate.metrics;
+    const colors = getMatchTeamColors(firstAttackTeam);
     const changes = getCandidateChanges(currentResult, candidate);
     const exceptionCount = (metrics?.preferenceViolations ?? 0)
         + (metrics?.avoidedAssignments ?? 0)
@@ -291,10 +296,10 @@ export function AlternativeResultCard({
                 >
                     {changes.teamChangeCount > 0 ? (
                         <>
-                            <p className="h-[18px] min-w-0 truncate leading-[18px] text-blue-300" title={changes.movedToTeam1.join(' · ')}>
+                            <p className={`h-[18px] min-w-0 truncate leading-[18px] ${colors.A.text}`} title={changes.movedToTeam1.join(' · ')}>
                                 <span className="text-slate-400">1팀 합류</span> · {changes.movedToTeam1.join(' · ')}
                             </p>
-                            <p className="h-[18px] min-w-0 truncate leading-[18px] text-red-300" title={changes.movedToTeam2.join(' · ')}>
+                            <p className={`h-[18px] min-w-0 truncate leading-[18px] ${colors.B.text}`} title={changes.movedToTeam2.join(' · ')}>
                                 <span className="text-slate-400">2팀 합류</span> · {changes.movedToTeam2.join(' · ')}
                             </p>
                         </>
@@ -311,7 +316,7 @@ export function AlternativeResultCard({
                 <div className="mt-3 overflow-hidden rounded-sm border border-slate-800 bg-slate-950/35">
                     <div className="grid grid-cols-[minmax(0,1fr)_38px_minmax(0,1fr)] items-center border-b border-slate-800 bg-slate-950/35 px-2.5 py-2">
                         <div className="flex min-w-0 items-baseline gap-1.5">
-                            <span className="text-xs font-semibold text-blue-300">1팀</span>
+                            <span className={`text-xs font-semibold ${colors.A.text}`}>1팀</span>
                             <span className="font-mono text-[9px] tabular-nums text-slate-500">
                                 {formatScore(candidate.teamA.realScore)}
                             </span>
@@ -323,7 +328,7 @@ export function AlternativeResultCard({
                             <span className="font-mono text-[9px] tabular-nums text-slate-500">
                                 {formatScore(candidate.teamB.realScore)}
                             </span>
-                            <span className="text-xs font-semibold text-red-300">2팀</span>
+                            <span className={`text-xs font-semibold ${colors.B.text}`}>2팀</span>
                         </div>
                     </div>
                     <div className="p-2">

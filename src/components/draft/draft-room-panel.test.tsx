@@ -41,15 +41,15 @@ function render(content: React.ReactNode) {
 }
 
 describe('draft selection and ban results', () => {
-  it('투표 칸은 팀 번호로 색상을 구분하고 추첨 칸은 단색이다', () => {
+  it('공수 미배정 투표 칸은 팀 번호로 색상을 구분하고 추첨 칸은 단색이다', () => {
     const props = { optionId: 'map', name: '예제 맵', count: 3, teamCounts: { A: 2, B: 1 } };
     const normal = render(<DraftMapVoteSlots {...props} />);
-    expect(normal.match(/data-team="A"/g)).toHaveLength(2);
-    expect(normal.match(/data-team="B"/g)).toHaveLength(1);
-    expect(render(<DraftMapVoteSlots optionId="map" name="예제 맵" count={3} />)).not.toContain('data-team');
+    expect(normal.match(/data-team="A" data-color="red"/g)).toHaveLength(2);
+    expect(normal.match(/data-team="B" data-color="blue"/g)).toHaveLength(1);
+    expect(render(<DraftMapVoteSlots optionId="map" name="예제 맵" count={3} />)).not.toContain('data-color');
   });
 
-  it('왕의 길의 양쪽 선공 후보와 에스페란사·무작위에서 같은 팀의 투표 칸 색을 유지한다', () => {
+  it('왕의 길 투표 칸은 후보별 공수 색을 적용하고 이스페란사·무작위는 로비 색을 적용한다', () => {
     const view = snapshot();
     view.phase = 'MAP_VOTING'; view.stageKind = 'MAP';
     const kingsRow = DEFAULT_DRAFT_MAP_CATALOG.entries.find(map => map.mapId === 'kings-row')!;
@@ -64,18 +64,20 @@ describe('draft selection and ban results', () => {
     const markup = render(<DraftSelection controller={{ snapshot: view, connected: true, pending: false, error: '', command: vi.fn(), reconnect: vi.fn() }} />);
     const slots = [...markup.matchAll(/class="draft-map-vote-slots"[\s\S]*?<\/div>/g)].map(match => match[0]);
     expect(slots).toHaveLength(4);
-    for (const slot of slots) {
-      expect([...slot.matchAll(/data-team="(.*?)"/g)].map(match => match[1])).toEqual(['A', 'A', 'B']);
-    }
+    expect(slots.map(slot => [...slot.matchAll(/data-color="(.*?)"/g)].map(match => match[1]))).toEqual([
+      ['red', 'red', 'blue'], ['blue', 'blue', 'red'], ['red', 'red', 'blue'], ['red', 'red', 'blue'],
+    ]);
+    expect(markup).toContain('이스페란사');
   });
 
-  it.each(['A', 'B', null] as const)('왕의 길 선공 %s·에스페란사에서도 명단과 밴 색상은 1팀 빨강·2팀 파랑이다', firstAttackTeam => {
+  it.each(['A', 'B', null] as const)('선공 %s의 명단과 밴에 공격 빨강·수비 파랑을 표시한다', firstAttackTeam => {
     const view = snapshot();
     view.phase = 'HERO_RESOLVED'; view.ballots = null;
     view.mapResult = { ...view.mapResult!, firstAttackTeam,
       map: DEFAULT_DRAFT_MAP_CATALOG.entries.find(map => map.mapId === (firstAttackTeam ? 'kings-row' : 'esperanca'))! };
     const markup = render(<DraftRoomPanel controller={{ snapshot: view, connected: true, pending: false, error: '', command: vi.fn(), reconnect: vi.fn() }} />);
-    for (const [team, color, name] of [['A', 'red', '하늘'], ['B', 'blue', '상대']] as const) {
+    for (const [team, name] of [['A', '하늘'], ['B', '상대']] as const) {
+      const color = team === (firstAttackTeam ?? 'A') ? 'red' : 'blue';
       const roster = markup.slice(markup.indexOf(`data-roster-team="${team}"`));
       expect(roster.slice(0, roster.indexOf('>'))).toContain(`border-${color}-500`);
       expect(roster).toContain(name);
@@ -202,7 +204,7 @@ describe('draft selection and ban results', () => {
     expect(getDraftTeamLabel('B', 'B')).toBe('공격팀');
     const result = render(<DraftBanResult snapshot={view} onCopy={vi.fn()} />);
     const firstSlot = result.slice(result.indexOf('data-ban-order="1"'), result.indexOf('data-ban-order="2"'));
-    expect(firstSlot).toContain('공격팀 선택'); expect(firstSlot).toContain('border-blue-500/70');
+    expect(firstSlot).toContain('공격팀 선택'); expect(firstSlot).toContain('border-red-500/70');
     const markup = render(<DraftSelection controller={{ snapshot: view, connected: true, pending: false, error: '', command: vi.fn(), reconnect: vi.fn() }} />);
     expect(markup).toContain('우리 팀 · 수비팀');
     expect(markup).not.toContain('A팀'); expect(markup).not.toContain('B팀');

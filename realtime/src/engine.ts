@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, randomInt } from 'node:crypto';
 import {
   applyBallotCommand, createDraftHistory, createMapCandidates, DEFAULT_DRAFT_TIMINGS, POTG_MAP_PICK_SECONDS, DRAFT_RULES_VERSION, DRAFT_LIMITS, DraftRuleError,
-  getDraftRoomExpiry, getOperatorParticipantStatuses, getDraftStartBlockers, hasConnectedOperator,
+  getDraftMapNameKo, getDraftRoomExpiry, getOperatorParticipantStatuses, getDraftStartBlockers, hasConnectedOperator,
   isConnectionAlive, isDraftOperator, pauseDraftTimer, projectDraftBallots, requireDraft,
   getUsedDraftMapIds, getFearlessExcludedHeroIds, getPlayedDraftGames, getEligibleDraftMaps, isDraftFearlessMode, resolvePotgMap, resolvePotgTimeout, resolveHeroBans, resolveMapVote, resumeDraftTimer, sealBallotStage, swapDraftRosterTeams, validateDraftSource,
   type BallotKind, type DraftCatalog, type DraftConnection, type DraftHero,
@@ -103,6 +103,10 @@ function entropy(): number[] {
 function roster(room: DraftRoomRecord): readonly DraftParticipant[] {
   if (room.fixedRoster) return room.fixedRoster;
   return room.teamsSwapped ? swapDraftRosterTeams(room.source.participants) : room.source.participants;
+}
+
+function withCurrentMapName(map: DraftMap): DraftMap {
+  return { ...map, nameKo: getDraftMapNameKo(map) };
 }
 
 function emptyProgress(participants: readonly DraftParticipant[]): ParticipantProgress[] {
@@ -564,29 +568,36 @@ export class DraftEngine {
     const previous = history.games.at(-1);
     const selfTeam = roster(room).find(player => player.discordId === client.discordId)?.team;
     const playedGames = operator ? new Set(getPlayedDraftGames(history).map(game => game.gameId)) : null;
+    const { candidates, mapResult } = room;
     return {
       ...(previous && previous.gameId !== room.gameId ? { previousGame: {
-        gameIndex: room.gameIndex - 1, map: previous.map, firstAttackTeam: previous.firstAttackTeam, bans: previous.bans,
+        gameIndex: room.gameIndex - 1, map: withCurrentMapName(previous.map), firstAttackTeam: previous.firstAttackTeam, bans: previous.bans,
       } } : {}),
       roomCode: room.roomCode, gameId: room.gameId, gameIndex: room.gameIndex, epoch: room.epoch,
       roomRevision: room.revision, expiresAt: room.expiresAt, phase: room.phase, timer: room.timer,
       selfDiscordId: client.discordId, isOperator: operator,
-      ...(operator ? { sourceId: room.source.sourceId, rosterCount: room.source.pendingRosterDiscordIds?.length ?? room.source.participants.length } : {}),
+      ...(operator ? { sourceId: room.source.sourceId, teamsSwapped: room.teamsSwapped ?? false,
+        rosterCount: room.source.pendingRosterDiscordIds?.length ?? room.source.participants.length } : {}),
       selfReady: this.progress(room, bundle.now).find(item => item.discordId === client.discordId)?.ready ?? false,
       readyCount: this.progress(room, bundle.now).filter(item => item.ready).length,
       availableMapCount: new Set(room.mapCatalog.entries.filter(map => map.active
         && !this.usedMaps(bundle).includes(map.canonicalMapId)).map(map => map.canonicalMapId)).size,
-      availableMaps: getEligibleDraftMaps(room.mapCatalog, this.usedMaps(bundle)), mapSelection: { ...room.mapSelection },
+      availableMaps: getEligibleDraftMaps(room.mapCatalog, this.usedMaps(bundle)).map(withCurrentMapName), mapSelection: { ...room.mapSelection },
       fearlessMode: room.fearlessMode ?? 'OFF',
       fearlessExcludedHeroIds: fearlessExclusions(bundle, selfTeam),
       ...(playedGames ? { fearlessHistory: history.games.flatMap((game, index) => game.gameId === room.gameId ? [] : [{
-        gameId: game.gameId, gameIndex: index + 1, mapName: game.map.nameKo, played: playedGames.has(game.gameId),
+        gameId: game.gameId, gameIndex: index + 1, mapName: getDraftMapNameKo(game.map), played: playedGames.has(game.gameId),
         bans: game.bans, exemptHeroIds: game.fearlessExemptHeroIds ?? [],
       }]) } : {}),
       heroes: room.heroCatalog.entries.filter(hero => hero.active).map(hero => ({ ...hero })),
       stageKind: room.stage?.kind ?? null, stageStatus: room.stage?.status,
       participants: roster(room).map(player => ({ ...player })), progress: operator ? this.statuses(bundle, client.discordId) : undefined,
-      inputConnected: client.input, candidates: room.candidates, mapResult: room.mapResult, heroResult: room.heroResult,
+      inputConnected: client.input,
+      candidates: candidates && { ...candidates,
+        eligiblePool: candidates.eligiblePool.map(withCurrentMapName),
+        candidates: candidates.candidates.map(candidate => ({ ...candidate, map: withCurrentMapName(candidate.map) })),
+        randomPool: candidates.randomPool.map(withCurrentMapName) },
+      mapResult: mapResult && { ...mapResult, map: withCurrentMapName(mapResult.map) }, heroResult: room.heroResult,
       ballots: room.stage && bundle.source?.rosterHash === room.source.rosterHash ? projectDraftBallots({ viewerId: client.discordId, operators: history.operators,
         participants: roster(room), stage: room.stage }) : null,
       playStatus: history.games.find(game => game.gameId === room.gameId)?.playStatus ?? 'NOT_STARTED',

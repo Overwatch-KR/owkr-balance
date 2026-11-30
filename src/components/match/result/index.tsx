@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, Layers3, Loader2, RefreshCcw, X } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
+import type { DraftTeam } from '#domain/draft';
 import type { MatchResultData, Role, SwapSource } from '../../../types';
 import type { UserSheetEntry } from '../../../utils/user-sheet';
 import { useCopyImage } from '../../../hooks/use-copy-image';
@@ -11,6 +12,7 @@ import { AlternativeResultsDialog } from './alternative-results-dialog';
 
 interface MatchResultProps {
     matchResult: MatchResultData;
+    firstAttackTeam?: DraftTeam | null;
     onSlotClick: (teamIdx: number, role: Role, idx: number) => void;
     swapSource: SwapSource | null;
     alternatives?: MatchResultData[];
@@ -38,6 +40,7 @@ const getSelectedSwapPlayer = (
 
 const MatchResult = ({
     matchResult,
+    firstAttackTeam,
     onSlotClick,
     swapSource,
     alternatives = [],
@@ -84,7 +87,7 @@ const MatchResult = ({
                 </div>
             )}
 
-            <BalanceSummary matchResult={matchResult} />
+            <BalanceSummary matchResult={matchResult} firstAttackTeam={firstAttackTeam} />
 
             <div className="match-result-tools">
                 <div
@@ -195,6 +198,7 @@ const MatchResult = ({
                 >
                     <MatchupTable
                         matchResult={matchResult}
+                        firstAttackTeam={firstAttackTeam}
                         onSlotClick={onSlotClick}
                         swapSource={swapSource}
                         showAllRanks={showAllRanks}
@@ -233,6 +237,7 @@ const MatchResult = ({
                     <AlternativeResultsDialog
                         alternatives={alternatives}
                         currentResult={matchResult}
+                        firstAttackTeam={firstAttackTeam}
                         onClose={() => setIsAlternativeDialogOpen(false)}
                         onSelectAlternative={index => onSelectAlternative?.(index)}
                     />

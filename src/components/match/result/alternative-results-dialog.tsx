@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { motion } from 'framer-motion';
+import type { DraftTeam } from '#domain/draft';
 import type { MatchResultData } from '../../../types';
 import { useDialogFocus } from '../../../hooks/use-dialog-focus';
 import { AlternativeResultCard } from './alternative-result-card';
@@ -8,6 +9,7 @@ import { AlternativeResultCard } from './alternative-result-card';
 interface AlternativeResultsDialogProps {
     alternatives: MatchResultData[];
     currentResult: MatchResultData;
+    firstAttackTeam?: DraftTeam | null;
     onClose: () => void;
     onSelectAlternative: (index: number) => void;
 }
@@ -31,6 +33,7 @@ const getAssignmentKey = (result: MatchResultData): string => {
 export function AlternativeResultsDialog({
     alternatives,
     currentResult,
+    firstAttackTeam,
     onClose,
     onSelectAlternative,
 }: AlternativeResultsDialogProps) {
@@ -112,6 +115,7 @@ export function AlternativeResultsDialog({
                                 key={`${entry.result.evaluation?.rank ?? 'custom'}-${getAssignmentKey(entry.result)}`}
                                 candidate={entry.result}
                                 currentResult={currentResult}
+                                firstAttackTeam={firstAttackTeam}
                                 isCurrent={entry.isCurrent}
                                 showComposition
                                 onApply={entry.alternativeIndex === null ? undefined : () => {

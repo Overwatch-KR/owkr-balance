@@ -2,6 +2,7 @@ export {
     balancePlayers,
     recalculateMatchResult,
     swapMatchResultPlayers,
+    swapMatchResultTeams,
 } from './balance.js';
 
 export {

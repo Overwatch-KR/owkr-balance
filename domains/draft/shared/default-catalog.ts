@@ -1,5 +1,12 @@
 import type { DraftCatalog, DraftHero, DraftMap } from './model.js';
 
+const ESPERANCA_NAME_KO = '이스페란사';
+
+/** @description 기존 방에 저장된 맵 이름에도 현재 한글 표기를 적용한다. */
+export function getDraftMapNameKo(map: DraftMap): string {
+  return map.canonicalMapId === 'esperanca' ? ESPERANCA_NAME_KO : map.nameKo;
+}
+
 const approval = {
   "version": "owkr-custom-2026-10-20",
   "approvedBy": "repository-config",
@@ -25,7 +32,7 @@ export const DEFAULT_DRAFT_MAP_CATALOG: DraftCatalog<DraftMap> = { approval, ent
   {"mapId": "colosseo", "canonicalMapId": "colosseo", "nameKo": "콜로세오", "nameEn": "Colosseo", "mode": "PUSH", "active": true},
   {"mapId": "dorado", "canonicalMapId": "dorado", "nameKo": "도라도", "nameEn": "Dorado", "mode": "ESCORT", "active": true},
   {"mapId": "eichenwalde", "canonicalMapId": "eichenwalde", "nameKo": "아이헨발데", "nameEn": "Eichenwalde", "mode": "HYBRID", "active": true},
-  {"mapId": "esperanca", "canonicalMapId": "esperanca", "nameKo": "에스페란사", "nameEn": "Esperança", "mode": "PUSH", "active": true},
+  {"mapId": "esperanca", "canonicalMapId": "esperanca", "nameKo": ESPERANCA_NAME_KO, "nameEn": "Esperança", "mode": "PUSH", "active": true},
   {"mapId": "grimsvotn", "canonicalMapId": "grimsvotn", "nameKo": "감시 기지: 그림스뵈튼", "nameEn": "Grímsvötn", "mode": "ESCORT", "active": true},
   {"mapId": "havana", "canonicalMapId": "havana", "nameKo": "하바나", "nameEn": "Havana", "mode": "ESCORT", "active": true},
   {"mapId": "hollywood", "canonicalMapId": "hollywood", "nameKo": "할리우드", "nameEn": "Hollywood", "mode": "HYBRID", "active": true},

@@ -5,9 +5,13 @@ import type { DraftTicket } from './tickets.js';
 import type { RoomBundle, StoreGuard } from './model.js';
 import { DraftRuleError } from '../../domains/draft/shared/public.js';
 
-async function setup(options: { realCatalogs?: boolean } = {}) {
+async function setup(options: { realCatalogs?: boolean; legacyMapNames?: boolean } = {}) {
   let time = Date.now();
   const fixtures = createLocalDraftFixtures(time, { syntheticCatalogs: !options.realCatalogs });
+  if (options.legacyMapNames) {
+    fixtures.catalogs.maps.entries = fixtures.catalogs.maps.entries.map(map => map.mapId === 'esperanca'
+      ? { ...map, nameKo: '에스페란사' } : map);
+  }
   fixtures.store.now = () => time;
   await fixtures.store.acquireLease();
   const engine = new DraftEngine(fixtures.store, fixtures.catalogs);
@@ -754,15 +758,18 @@ describe('operator side swaps', () => {
   it('swaps the lobby rosters for everyone and keeps the new teams through the draft and next lobby', async () => {
     const app = await setup(); await app.readyAll();
     const before = await app.engine.snapshot('c0');
+    expect(before.teamsSwapped).toBe(false);
     await expect(app.run(1, 'roster.swapTeams')).rejects.toThrow('권한');
     await app.run(0, 'roster.swapTeams');
     const expected = before.participants.map(player => ({ ...player, team: player.team === 'A' ? 'B' : 'A' }));
     expect(await app.engine.snapshot('c1')).toMatchObject({ phase: 'LOBBY', epoch: before.epoch, readyCount: 10, participants: expected });
     const operator = await app.engine.snapshot('c0');
+    expect(operator.teamsSwapped).toBe(true);
     expect(operator.progress?.find(player => player.discordId === app.ids[0])).toMatchObject({ team: 'B', ready: true });
     expect((await app.engine.requireRoom(app.code)).source?.participants).toEqual(before.participants);
     await app.run(0, 'roster.swapTeams');
     expect((await app.engine.snapshot('c1')).participants).toEqual(before.participants);
+    expect((await app.engine.snapshot('c0')).teamsSwapped).toBe(false);
     await app.run(0, 'roster.swapTeams');
     await app.run(0, 'fearless.configure', { fearlessMode: 'SOFT' });
     await app.run(0, 'draft.start');
@@ -773,6 +780,7 @@ describe('operator side swaps', () => {
     await app.engine.tick(app.code);
     await app.run(0, 'game.finishAndNext');
     expect(await app.engine.snapshot('c1')).toMatchObject({ phase: 'LOBBY', gameIndex: 2, participants: expected, fearlessExcludedHeroIds: ['local-hero-0', 'local-hero-3'] });
+    expect((await app.engine.snapshot('c0')).teamsSwapped).toBe(true);
     await app.run(0, 'draft.start'); await app.lockAll([]); await app.engine.tick(app.code); await app.finishMapReveal();
     await expect(app.run(1, 'ballot.save', { selection: ['local-hero-0'] })).rejects.toMatchObject({ code: 'FEARLESS_BAN_EXCLUDED' });
     await app.run(1, 'ballot.save', { selection: ['local-hero-6'] });
@@ -801,4 +809,20 @@ describe('operator side swaps', () => {
     const app = await mapReady('colosseo');
     await expect(app.run(0, 'map.swapSides')).rejects.toThrow('공격·수비');
   });
+});
+
+it('corrects the saved Esperança name in an existing room and its game history', async () => {
+  const app = await setup({ realCatalogs: true, legacyMapNames: true });
+  await app.readyAll();
+  const lobby = await app.engine.snapshot('c0');
+  expect(lobby.availableMaps.find(map => map.mapId === 'esperanca')?.nameKo).toBe('이스페란사');
+
+  await app.run(0, 'map.configure', { mapMode: 'POTG', pickerDiscordId: app.ids[3] });
+  await app.run(0, 'draft.start'); await app.run(3, 'map.pick', { mapId: 'esperanca' });
+  expect((await app.engine.snapshot('c1')).mapResult?.map.nameKo).toBe('이스페란사');
+  await app.finishMapReveal(); await app.lockAll([]); await app.engine.tick(app.code);
+  await app.run(0, 'game.finishAndNext');
+  const next = await app.engine.snapshot('c0');
+  expect(next.previousGame?.map.nameKo).toBe('이스페란사');
+  expect(next.fearlessHistory?.[0].mapName).toBe('이스페란사');
 });

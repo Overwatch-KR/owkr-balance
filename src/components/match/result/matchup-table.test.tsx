@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { swapMatchResultTeams } from '#domain/balance';
 import type { MatchResultData, Player, Rank } from '../../../types';
 import type { UserSheetEntry } from '../../../utils/user-sheet';
 import MatchupTable from './matchup-table';
@@ -59,6 +60,29 @@ const expectEqualHeightMatchupSlots = (markup: string): void => {
 };
 
 describe('MatchupTable', () => {
+    it('밴픽 준비 화면에서 교대한 배치를 표시하고 확정 맵의 공수에 맞춰 색을 입힌다', () => {
+        const markup = renderToStaticMarkup(
+            <MatchupTable matchResult={swapMatchResultTeams(matchResult)} firstAttackTeam="B"
+                onSlotClick={() => undefined} swapSource={null} />,
+        );
+
+        expect(markup).toMatch(/text-blue-400">1팀<\/span><span[^>]*text-blue-200\/80">선수비/);
+        expect(markup).toMatch(/text-red-400">2팀<\/span><span[^>]*text-red-200\/80">선공격/);
+        expect(markup).toContain('data-match-player-id="6" data-match-team="1"');
+        expect(markup).toContain('data-match-player-id="1" data-match-team="2"');
+    });
+
+    it('공수 구분이 없는 확정 맵은 로비 팀 번호만 표시한다', () => {
+        const markup = renderToStaticMarkup(
+            <MatchupTable matchResult={matchResult} firstAttackTeam={null}
+                onSlotClick={() => undefined} swapSource={null} />,
+        );
+
+        expect(markup).toContain('text-red-400">1팀');
+        expect(markup).toContain('text-blue-400">2팀');
+        expect(markup).not.toMatch(/선공격|선수비/);
+    });
+
     it('스위치가 꺼지면 플레이어마다 현재 배정 티어 하나만 표시한다', () => {
         const markup = renderToStaticMarkup(
             <MatchupTable
@@ -69,6 +93,8 @@ describe('MatchupTable', () => {
         );
 
         expect(markup).not.toContain('현재 배정');
+        expect(markup).toMatch(/text-red-400">1팀<\/span><span[^>]*text-red-200\/80">선공격/);
+        expect(markup).toMatch(/text-blue-400">2팀<\/span><span[^>]*text-blue-200\/80">선수비/);
         expect(countMatches(markup, /<img /g)).toBe(20);
         expect(markup).toContain('/tier/emerald.webp');
         expect(markup).toContain('sm:hidden');

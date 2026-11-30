@@ -1,8 +1,11 @@
 import type { MatchResultData, Player, Rank, Role, TeamResult } from '../../../types';
+import type { DraftTeam } from '#domain/draft';
 import { formatAverageTierDifference } from '../../../utils/match-balance';
+import { getMatchTeamColors } from './team-colors';
 
 interface BalanceSummaryProps {
     matchResult: MatchResultData;
+    firstAttackTeam?: DraftTeam | null;
 }
 
 const ROLE_DIFFERENCE_DEFS = [
@@ -53,8 +56,9 @@ const getRoleAverageScore = (team: TeamResult, role: Role): number => {
 /**
  * @description 팀 총점과 역할별 차이, 배정 예외를 한눈에 비교할 수 있게 보여준다.
  */
-const BalanceSummary = ({ matchResult }: BalanceSummaryProps) => {
+const BalanceSummary = ({ matchResult, firstAttackTeam }: BalanceSummaryProps) => {
     const { metrics, teamA, teamB } = matchResult;
+    const colors = getMatchTeamColors(firstAttackTeam);
     const totalDiff = metrics?.totalDiff ?? matchResult.diff;
     const totalLeadingTeam = teamA.realScore > teamB.realScore
         ? '1팀'
@@ -144,9 +148,9 @@ const BalanceSummary = ({ matchResult }: BalanceSummaryProps) => {
                         <dd
                             className={`mt-1 font-mono text-sm font-semibold tabular-nums ${
                                 leadingTeam === '1팀'
-                                    ? 'text-blue-300'
+                                    ? colors.A.text
                                     : leadingTeam === '2팀'
-                                        ? 'text-red-300'
+                                        ? colors.B.text
                                         : 'text-slate-400'
                             }`}
                         >

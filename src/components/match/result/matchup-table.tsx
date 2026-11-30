@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Ban, Star, ShieldQuestion } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import type { DraftTeam } from '#domain/draft';
 import { formatRank } from '../../../constants';
 import type { MatchResultData, Player, Role, SwapSource, Tier } from '../../../types';
 import { DamageIcon, SupportIcon, TankIcon } from '../../roles/icon';
@@ -13,9 +14,11 @@ import PlayerTooltip from './player-tooltip';
 import { PlayerSheetNote } from './player-sheet-note';
 import { PlayerIdentity } from '../../player/player-identity';
 import { BattleTagCopyButton } from '../../player/battle-tag-copy-button';
+import { getMatchTeamColors } from './team-colors';
 
 interface MatchupTableProps {
     matchResult: MatchResultData;
+    firstAttackTeam?: DraftTeam | null;
     onSlotClick: (teamIdx: number, role: Role, idx: number) => void;
     swapSource: SwapSource | null;
     showAllRanks?: boolean;
@@ -200,6 +203,7 @@ const PlayerRankSummary = ({ player, assignedRole }: PlayerRankSummaryProps) => 
  */
 const MatchupTable = ({
     matchResult,
+    firstAttackTeam = 'A',
     onSlotClick,
     swapSource,
     showAllRanks = false,
@@ -207,6 +211,8 @@ const MatchupTable = ({
     userSheetByBattleTag,
 }: MatchupTableProps) => {
     const { teamA, teamB } = matchResult;
+    const colors = getMatchTeamColors(firstAttackTeam);
+    const teamBorders = `border-l-4 ${colors.A.leftBorder} border-r-4 ${colors.B.rightBorder}`;
     const [hoveredSlot, setHoveredSlot] = useState<string | null>(null);
 
     const rows: RowDef[] = [
@@ -223,15 +229,15 @@ const MatchupTable = ({
     return (
         <div id="matchup-table">
             {/* 팀 헤더 */}
-            <div className="flex min-h-14 items-center border-x border-t border-slate-700/80 border-l-4 border-l-blue-400 border-r-4 border-r-red-400 px-3.5">
+            <div className={`flex min-h-14 items-center border-x border-t border-slate-700/80 px-3.5 ${teamBorders}`}>
                 <div className="flex flex-1 items-center gap-2">
-                    <span className="font-bold text-lg text-blue-400">1팀</span>
-                    <span className="border-l border-blue-400/50 pl-2 text-xs font-medium text-blue-200/80">선공격</span>
+                    <span className={`font-bold text-lg ${colors.A.label}`}>1팀</span>
+                    {firstAttackTeam && <span className={`border-l pl-2 text-xs font-medium ${colors.A.sideLabel}`}>{firstAttackTeam === 'A' ? '선공격' : '선수비'}</span>}
                 </div>
                 <div className="w-9 sm:w-12" />
                 <div className="flex flex-1 flex-row-reverse items-center gap-2">
-                    <span className="font-bold text-lg text-red-400">2팀</span>
-                    <span className="border-r border-red-400/50 pr-2 text-xs font-medium text-red-200/80">선수비</span>
+                    <span className={`font-bold text-lg ${colors.B.label}`}>2팀</span>
+                    {firstAttackTeam && <span className={`border-r pr-2 text-xs font-medium ${colors.B.sideLabel}`}>{firstAttackTeam === 'B' ? '선공격' : '선수비'}</span>}
                 </div>
             </div>
 
@@ -256,7 +262,7 @@ const MatchupTable = ({
                         key={`${row.role}-${row.arrayIndex}`}
                         id={row.role === 'TANK' ? 'matchup-tank-row' : undefined}
                         data-matchup-row
-                        className="flex items-stretch border-x border-t border-slate-700/70 border-l-4 border-l-blue-400 border-r-4 border-r-red-400 bg-slate-950/20 last:border-b"
+                        className={`flex items-stretch border-x border-t border-slate-700/70 bg-slate-950/20 last:border-b ${teamBorders}`}
                     >
                         {/* TEAM 1 슬롯 */}
                         <div
@@ -277,7 +283,7 @@ const MatchupTable = ({
                                     exit={{ opacity: 0, x: '38%' }}
                                     transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
                                     className={`relative flex w-full min-w-0 items-center justify-end transition-colors ${
-                                        selA ? 'bg-blue-900/40 ring-1 ring-inset ring-blue-500' : 'hover:bg-slate-800/70'
+                                        selA ? `ring-1 ring-inset ${colors.A.selected}` : 'hover:bg-slate-800/70'
                                     }`}
                                 >
                                 <button
@@ -287,7 +293,7 @@ const MatchupTable = ({
                                     onClick={() => onSlotClick(0, row.role, row.arrayIndex)}
                                     aria-label={`${row.playerA.discordName ?? row.playerA.name} 교체 슬롯 선택`}
                                     aria-pressed={selA}
-                                    className="absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400"
+                                    className={`absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${colors.A.focus}`}
                                 />
                                 <div className="matchup-player-content pointer-events-none relative z-10 flex w-full min-w-0 flex-col px-2.5 py-2.5 text-right sm:px-4">
                                     {showAllRanks ? (
@@ -371,7 +377,7 @@ const MatchupTable = ({
                                     exit={{ opacity: 0, x: '-38%' }}
                                     transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
                                     className={`relative flex w-full min-w-0 items-center transition-colors ${
-                                        selB ? 'bg-red-900/30 ring-1 ring-inset ring-red-500' : 'hover:bg-slate-800/70'
+                                        selB ? `ring-1 ring-inset ${colors.B.selected}` : 'hover:bg-slate-800/70'
                                     }`}
                                 >
                                 <button
@@ -381,7 +387,7 @@ const MatchupTable = ({
                                     onClick={() => onSlotClick(1, row.role, row.arrayIndex)}
                                     aria-label={`${row.playerB.discordName ?? row.playerB.name} 교체 슬롯 선택`}
                                     aria-pressed={selB}
-                                    className="absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400"
+                                    className={`absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${colors.B.focus}`}
                                 />
                                 <div className="matchup-player-content pointer-events-none relative z-10 flex w-full min-w-0 flex-col px-2.5 py-2.5 text-left sm:px-4">
                                     {showAllRanks ? (

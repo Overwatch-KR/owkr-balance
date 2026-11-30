@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import {
     MATCH_LIVE_MAX_PARTICIPANTS,
     swapMatchResultPlayers,
+    swapMatchResultTeams,
 } from '#domain/balance';
 import {
     isMatchResultStale,
@@ -79,6 +80,9 @@ const MatchApp = ({
     user,
 }: MatchAppProps) => {
     const draft = useAdminDraft({ userId: user.id, csrfToken });
+    const draftSnapshot = draft.controller.snapshot?.roomCode === draft.roomCode ? draft.controller.snapshot : null;
+    const teamsSwapped = draftSnapshot?.teamsSwapped === true;
+    const firstAttackTeam = draftSnapshot?.mapResult ? draftSnapshot.mapResult.firstAttackTeam : 'A';
     const {
         alternatives,
         balanceTeams,
@@ -95,6 +99,9 @@ const MatchApp = ({
     } = useMatchSession(user.id);
 
     const [swapSource, setSwapSource] = useState<SwapSource | null>(null);
+    const displayedResult = useMemo(() => teamsSwapped && result ? swapMatchResultTeams(result) : result, [result, teamsSwapped]);
+    const displayedAlternatives = useMemo(() => teamsSwapped ? alternatives.map(swapMatchResultTeams) : alternatives, [alternatives, teamsSwapped]);
+    const displayedSwapSource = teamsSwapped && swapSource ? { ...swapSource, teamIdx: 1 - swapSource.teamIdx } : swapSource;
     const [showAllRanks, setShowAllRanks] = useState(() => readUiPreferences().showAllRanks);
     const [showSheetNotes, setShowSheetNotes] = useState(() => readUiPreferences().showSheetNotes);
     const [ignorePreferences, setIgnorePreferences] = useState(false);
@@ -257,7 +264,7 @@ const MatchApp = ({
     const waitlist = players.slice(10);
     const isReady = participants.length === 10;
     const isResultStale = result ? isMatchResultStale(result, participants) : false;
-    const draftSourceSync = useDraftSourceSync({ sourceId: draft.controller.snapshot?.sourceId, players,
+    const draftSourceSync = useDraftSourceSync({ sourceId: draftSnapshot?.sourceId, players,
         result: isResultStale ? null : result, csrfToken });
     const draftController = { ...draft.controller, pending: draft.controller.pending || draftSourceSync.pending };
     const userSheetByBattleTag = useMemo(
@@ -334,23 +341,23 @@ const MatchApp = ({
     });
     const handleCreateMatchShare = useCallback(async (): Promise<string> => {
         try {
-            if (!result || isResultStale) {
+            if (!displayedResult || isResultStale) {
                 throw new Error('최신 팀 배정 결과가 있어야 공유할 수 있습니다.');
             }
-            const code = await createMatchShareCode(result, csrfToken);
+            const code = await createMatchShareCode(displayedResult, csrfToken);
             showToast('success', `공유 코드 ${code}를 만들었습니다.`);
             return code;
         } catch (error) {
             showToast('error', getErrorMessage(error, '공유 코드를 만들지 못했습니다.'));
             throw error;
         }
-    }, [csrfToken, isResultStale, result, showToast]);
+    }, [csrfToken, displayedResult, isResultStale, showToast]);
     const handleImportMatchShare = useCallback(async (code: string): Promise<void> => {
         try {
             const shared = await loadMatchShare(code);
             userSheet.updateSnapshot(shared.userSheet);
             setPlayers(shared.players);
-            setResult(shared.result);
+            setResult(teamsSwapped ? swapMatchResultTeams(shared.result) : shared.result);
             setAlternatives([]);
             setSwapSource(null);
             navigate('/');
@@ -359,7 +366,7 @@ const MatchApp = ({
             showToast('error', getErrorMessage(error, '공유된 명단과 밸런스를 불러오지 못했습니다.'));
             throw error;
         }
-    }, [navigate, setAlternatives, setPlayers, setResult, showToast, userSheet]);
+    }, [navigate, setAlternatives, setPlayers, setResult, showToast, teamsSwapped, userSheet]);
     const currentAdminName = user.globalName ?? user.username;
     const handleShowAllRanksChange = useCallback((show: boolean) => {
         setShowAllRanks(show);
@@ -477,7 +484,8 @@ const MatchApp = ({
 
                                 <div className="order-1 grid min-w-0 content-start gap-5 xl:order-2">
                                     <MatchResultPanel
-                                        alternatives={alternatives}
+                                        alternatives={displayedAlternatives}
+                                        firstAttackTeam={firstAttackTeam}
                                         ignorePreferences={ignorePreferences}
                                         isBalancing={isBalancing}
                                         isReady={isReady}
@@ -490,12 +498,12 @@ const MatchApp = ({
                                         onSelectAlternative={handleSelectAlternative}
                                         onShowAllRanksChange={handleShowAllRanksChange}
                                         onShowSheetNotesChange={handleShowSheetNotesChange}
-                                        onSlotClick={handleSlotClick}
+                                        onSlotClick={(teamIndex, role, index) => handleSlotClick(teamsSwapped ? 1 - teamIndex : teamIndex, role, index)}
                                         participantCount={participants.length}
-                                        result={result}
+                                        result={displayedResult}
                                         showAllRanks={showAllRanks}
                                         showSheetNotes={showSheetNotes}
-                                        swapSource={swapSource}
+                                        swapSource={displayedSwapSource}
                                         userSheetByBattleTag={userSheetByBattleTag}
                                     />
                                     <MatchSharingPanel

@@ -34,6 +34,7 @@ export interface DraftRoomSnapshot {
   rosterCount?: number;
   roomCode: string;
   sourceId?: string;
+  teamsSwapped?: boolean;
   previousGame?: { gameIndex: number; map: DraftMap; firstAttackTeam: DraftTeam | null; bans: readonly DraftHero[] };
   gameId: string;
   gameIndex: number;

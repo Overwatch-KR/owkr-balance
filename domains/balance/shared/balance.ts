@@ -374,6 +374,19 @@ export const recalculateMatchResult = (matchResult: MatchResultData): MatchResul
     };
 };
 
+/** @description 팀 번호에 붙는 이름과 전체 밸런스 지표를 유지하면서 두 팀의 자리를 교대한다. */
+export const swapMatchResultTeams = (result: MatchResultData): MatchResultData => ({
+    ...result,
+    teamA: { ...result.teamB, name: result.teamA.name },
+    teamB: { ...result.teamA, name: result.teamB.name },
+    ...(result.metrics && {
+        metrics: {
+            ...result.metrics,
+            teamStdDevs: [result.metrics.teamStdDevs[1], result.metrics.teamStdDevs[0]],
+        },
+    }),
+});
+
 /**
  * @description 두 결과 슬롯의 플레이어를 교체하고 팀 점수와 밸런스 지표를 즉시 다시 계산한다.
  */
