@@ -6,10 +6,11 @@ import { DraftMapLead } from './draft-map-lead';
 describe('live map landslide indicator', () => {
   it.each([
     { counts: [7, 2, 1, 0], lead: 5, reached: false },
-    { counts: [8, 2, 0, 0], lead: 6, reached: true },
+    { counts: [8, 2, 0, 0], lead: 6, reached: false },
+    { counts: [8, 1, 1, 0], lead: 7, reached: true },
     { counts: [5, 5, 0, 0], lead: 0, reached: false },
-    { counts: [2, 0, 0, 8], lead: 6, reached: true, random: true },
-    { counts: [6, 0, 0, 0], lead: 6, reached: true },
+    { counts: [1, 1, 0, 8], lead: 7, reached: true, random: true },
+    { counts: [6, 0, 0, 0], lead: 6, reached: false },
   ])('agrees with server resolution for $counts', ({ counts, lead, reached, random }) => {
     const candidates = createMapCandidates({ resolutionId: 'lead-test', catalog: DEFAULT_DRAFT_MAP_CATALOG,
       usedCanonicalMapIds: [], excludedCanonicalMapIds: [], mapHistoryRevision: 1, entropy: Array(64).fill(.31) });
@@ -24,7 +25,7 @@ describe('live map landslide indicator', () => {
     const markup = renderToStaticMarkup(<DraftMapLead optionId={option} name="맵" totals={totals} />);
     if (reached) {
       expect(markup).toContain('draft-map-dominance');
-      expect(markup).toContain('6표 이상 차이로 압승 조건 도달');
+      expect(markup).toContain('7표 이상 차이로 압승 조건 도달');
       expect(markup).not.toContain('role="meter"');
     } else expect(markup).toBe('');
     expect(getMapVoteLead(totals, ids[random ? 0 : 1])).toBe(0);
@@ -33,8 +34,9 @@ describe('live map landslide indicator', () => {
   it('shows no lead for empty voting and removes the effect after a changed ballot', () => {
     expect(getMapVoteLead({}, 'map')).toBe(0);
     const render = (a: number, b: number) => renderToStaticMarkup(<DraftMapLead optionId="map" name="맵" totals={{ map: a, other: b }} />);
-    expect(render(8, 2)).toContain('draft-map-dominance');
-    expect(render(7, 2)).toBe('');
+    expect(render(8, 2)).toBe('');
+    expect(render(8, 1)).toContain('draft-map-dominance');
+    expect(render(7, 1)).toBe('');
     expect(render(7, 3)).toBe('');
   });
 });

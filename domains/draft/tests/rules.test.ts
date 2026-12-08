@@ -93,8 +93,9 @@ describe('map candidate and vote rules', () => {
     expect(() => candidates({ usedCanonicalMapIds: maps.entries.map(map => map.canonicalMapId) })).toThrow('미사용 맵');
   });
   it.each([
-    [[8, 2, 0, 0], 'LANDSLIDE'], [[7, 2, 1, 0], 'WEIGHTED'],
-    [[6, 0, 0, 0], 'LANDSLIDE'], [[5, 5, 0, 0], 'WEIGHTED'],
+    [[8, 2, 0, 0], 'WEIGHTED'], [[8, 1, 1, 0], 'LANDSLIDE'],
+    [[6, 0, 0, 0], 'WEIGHTED'], [[7, 0, 0, 0], 'LANDSLIDE'],
+    [[5, 5, 0, 0], 'WEIGHTED'],
   ] as const)('resolves %j with %s', (counts, method) => {
     const snapshot = candidates();
     const options = [...snapshot.candidates.map(candidate => candidate.map.mapId), 'RANDOM'];

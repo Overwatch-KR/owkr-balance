@@ -183,7 +183,7 @@ function DraftPreviewContent({ heroes }: { heroes: readonly DraftHero[] }) {
           <button type="button" className="btn-ghost text-xs" onClick={() => testReveal('landslide')}>압도적 득표 테스트</button>
           <button type="button" className="btn-ghost text-xs" onClick={() => testReveal('abstained')}>전원 기권 테스트</button>
           <button type="button" className="btn-ghost text-xs" onClick={() => {
-            const votes = [...Array<string>(7).fill(candidates[0].mapId), ...Array<string>(2).fill(candidates[1].mapId)];
+            const votes = [...Array<string>(7).fill(candidates[0].mapId), ...Array<string>(1).fill(candidates[1].mapId)];
             setOtherVotes(votes);
             const view = exampleSnapshot('map-test', heroes);
             setSnapshot(previous => ({ ...view, epoch: previous.epoch + 1,

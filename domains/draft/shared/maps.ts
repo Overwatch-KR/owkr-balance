@@ -2,7 +2,7 @@ import { validateMapCatalog } from './catalog.js';
 import { DRAFT_LIMITS, requireDraft, type DraftCatalog, type DraftMap, type DraftTeam } from './model.js';
 import { DraftRandom } from './random.js';
 
-export const MAP_LANDSLIDE_MARGIN = 6;
+export const MAP_LANDSLIDE_MARGIN = 7;
 
 /** @description 다른 모든 후보 중 최다 득표와의 차이를 계산하며 동률·후순위는 0으로 표시한다. */
 export function getMapVoteLead(totals: Readonly<Record<string, number>>, optionId: string): number {
@@ -119,7 +119,7 @@ export function getMapRevealDurationMs(result: MapResolution | null): number {
   return DRAFT_LIMITS.mapRevealMs + (result?.rollDurationMs ?? 0);
 }
 
-/** @description 봉인된 개인 표만 전달받아 6표 차이 또는 득표 비례 방식으로 결과를 계산한다. */
+/** @description 봉인된 개인 표만 전달받아 7표 차이 또는 득표 비례 방식으로 결과를 계산한다. */
 export function resolveMapVote(
   snapshot: MapCandidateSnapshot,
   ballots: readonly (string | null)[],
