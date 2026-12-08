@@ -58,7 +58,7 @@ export function DraftMapReveal({ snapshot, audio }: { snapshot: DraftRoomSnapsho
   const title = finished ? '맵 선정 완료' : drawingMap ? '미사용 맵 추첨 중' : '맵 추첨 중';
   const explanation = result.method === 'POTG_TIMEOUT' ? '팟지 선정 시간 초과 · 미사용 맵에서 무작위로 확정되었습니다.'
     : result.method === 'POTG' ? '지정 선수가 선택한 맵입니다.'
-    : result.method === 'LANDSLIDE' ? '6표 이상 차이 · 압도적 득표로 선택되었습니다.'
+    : result.method === 'LANDSLIDE' ? '7표 이상 차이 · 압도적 득표로 선택되었습니다.'
     : result.method === 'ALL_ABSTAINED' ? '전원 기권 · 미사용 전체 맵에서 추첨합니다.'
     : drawingMap ? '무작위 당첨 · 표시된 후보를 제외한 미사용 맵에서 추첨합니다.'
     : '각 표가 추첨 칸 하나가 됩니다. 표를 많이 받은 맵일수록 선택될 가능성이 높습니다.';
@@ -67,7 +67,7 @@ export function DraftMapReveal({ snapshot, audio }: { snapshot: DraftRoomSnapsho
       {result.method === 'LANDSLIDE' && <div className="draft-landslide-banner" role="status">
         <span className="draft-landslide-rays" aria-hidden="true" />
         <strong>압승</strong><span>압도적인 득표로 맵 확정</span>
-        <span className="draft-landslide-score">{result.totals[result.selectedOption ?? ''] ?? 0}표 · 6표 이상 차이</span>
+        <span className="draft-landslide-score">{result.totals[result.selectedOption ?? ''] ?? 0}표 · 7표 이상 차이</span>
       </div>}
       <DraftAsset kind="maps" id={result.map.mapId} name={result.map.nameKo} />
       <figcaption className="p-4 text-center sm:p-6" aria-live="polite">
