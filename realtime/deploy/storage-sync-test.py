@@ -195,6 +195,31 @@ class SyncTest(unittest.TestCase):
         self.sync.cycle()
         self.assertIn(b'remote', self.local.get(key))
 
+    def test_arcade_mirror_keeps_best_score_when_newer_branch_has_a_lower_record(self):
+        for key, best, lower in (
+            ('draft:v1:arcade:scores', 200051, 190099),
+            ('draft:v1:arcade:scores-points', 20, 19),
+        ):
+            with self.subTest(key=key):
+                self.write('ZADD', key, best, 'player')
+                self.sync.cycle()
+                self.remote.execute_command('ZADD', key, lower, 'player')
+                self.sync.cycle()
+                self.assertEqual(float(self.local.execute_command('ZSCORE', key, 'player')), best)
+                self.assertEqual(float(self.remote.execute_command('ZSCORE', key, 'player')), best)
+
+    def test_arcade_mirror_matches_the_weapon_to_the_best_score(self):
+        key = 'draft:v1:arcade:names'
+        high = {'name': 'Before', 'weapon': 'revolver', 'weaponScore': 20, 'updatedAt': 100}
+        lower = {'name': 'After', 'weapon': 'swatter', 'weaponScore': 19, 'updatedAt': 200}
+        self.write('HSET', key, 'player', json.dumps(high))
+        self.sync.cycle()
+        self.remote.execute_command('HSET', key, 'player', json.dumps(lower))
+        self.sync.cycle()
+        expected = {**lower, 'weapon': 'revolver', 'weaponScore': 20}
+        for client in (self.local, self.remote):
+            self.assertEqual(json.loads(client.execute_command('HGET', key, 'player')), expected)
+
     def test_deleted_key_and_hash_field_do_not_resurrect(self):
         self.write('SET', 'scrims:delete', 'old')
         self.write('HSET', 'user-sheet:test', 'a', 'old', 'b', 'keep')

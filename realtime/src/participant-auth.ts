@@ -7,6 +7,7 @@ import { signDraftTicket } from './tickets.js';
 interface ParticipantIdentity {
   discordId: string;
   displayName: string;
+  avatarHash?: string | null;
   roomCode: string;
   expiresAt: number;
 }
@@ -102,14 +103,15 @@ export class DraftParticipantAuth {
       headers: { Authorization: `Bearer ${tokens.access_token}` }, signal: AbortSignal.timeout(8000),
     });
     requireDraft(userResponse.ok, 'DISCORD_AUTH_FAILED', '디스코드 본인 정보를 확인하지 못했습니다.');
-    const user = await userResponse.json() as { id?: string; global_name?: string; username?: string };
+    const user = await userResponse.json() as { id?: string; global_name?: string; username?: string; avatar?: string | null };
     requireDraft(typeof user.id === 'string' && /^\d{17,20}$/.test(user.id), 'DISCORD_AUTH_FAILED', '디스코드 계정을 확인해 주세요.');
     const bundle = await this.options.engine.requireRoom(context.roomCode);
     const participant = bundle.source?.participants.find(player => player.discordId === user.id);
 
     const exchangeCode = opaque();
     await this.options.engine.store.putTransient(`code:${hash(exchangeCode)}`, JSON.stringify({ ...context,
-      discordId: user.id, displayName: participant?.displayName ?? (user.global_name || user.username || '디스코드 참가자').slice(0, 100), expiresAt: Math.min(Date.now() + 60_000, bundle.room.expiresAt),
+      discordId: user.id, avatarHash: typeof user.avatar === 'string' && /^(a_)?[a-f0-9]{32}$/.test(user.avatar) ? user.avatar : null,
+      displayName: participant?.displayName ?? (user.global_name || user.username || '디스코드 참가자').slice(0, 100), expiresAt: Math.min(Date.now() + 60_000, bundle.room.expiresAt),
     }), Math.min(Date.now() + 60_000, bundle.room.expiresAt));
     return `${this.options.appOrigin}/draft/${context.roomCode}?draft_code=${encodeURIComponent(exchangeCode)}`;
   }
@@ -124,7 +126,7 @@ export class DraftParticipantAuth {
     requireDraft(bundle.source, 'SOURCE_OUTDATED', '현재 명단을 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.');
     const handle = opaque();
     const session: ParticipantIdentity = { discordId: identity.discordId, displayName: identity.displayName,
-      roomCode: identity.roomCode, expiresAt: bundle.room.expiresAt };
+      avatarHash: identity.avatarHash, roomCode: identity.roomCode, expiresAt: bundle.room.expiresAt };
     await this.options.engine.store.putTransient(`session:${hash(handle)}`, JSON.stringify(session), session.expiresAt);
     const entry = this.entry(session, bundle);
     return { handle, roomCode: identity.roomCode, expiresAt: session.expiresAt,
@@ -132,13 +134,30 @@ export class DraftParticipantAuth {
   }
 
   async refresh(handle: string, roomCode: string): Promise<ParticipantTicket> {
+    const { session, bundle } = await this.readSession(handle, roomCode);
+    return this.entry(session, bundle);
+  }
+
+  /** @description 같은 방의 대기 참가자만 공용 미니게임 기록에 연결한다. */
+  async arcadeIdentity(handle: string, roomCode: string): Promise<Pick<ParticipantIdentity, 'discordId' | 'displayName' | 'avatarHash'>> {
+    const { session, bundle } = await this.readSession(handle, roomCode);
+    requireDraft(bundle.source, 'SOURCE_OUTDATED', '현재 명단을 확인하지 못했습니다.');
+    requireDraft(bundle.room.phase === 'LOBBY', 'ARCADE_NOT_WAITING', '대기 중일 때만 미니게임을 시작할 수 있습니다.');
+    const participant = bundle.source.participants.find(player => player.discordId === session.discordId);
+    const roster = bundle.source.pendingRosterDiscordIds ?? bundle.source.participants.map(player => player.discordId);
+    requireDraft(participant || roster.length < 10 || roster.includes(session.discordId), 'NOT_PARTICIPANT', '참여할 수 있는 명단을 확인해 주세요.');
+    return { discordId: session.discordId, displayName: participant?.displayName ?? session.displayName,
+      avatarHash: session.avatarHash };
+  }
+
+  private async readSession(handle: string, roomCode: string) {
     requireDraft(/^[\w-]{43}$/.test(handle) && /^[A-Z2-9]{10}$/.test(roomCode), 'INVALID_SESSION', '참가자 세션을 확인해 주세요.');
     const bundle = await this.options.engine.requireRoom(roomCode);
     const raw = await this.options.engine.store.getTransient(`session:${hash(handle)}`);
     requireDraft(raw, 'PARTICIPANT_SESSION_EXPIRED', '참가 인증을 다시 진행해 주세요.');
     const session = JSON.parse(raw) as ParticipantIdentity;
     requireDraft(session.roomCode === roomCode && session.expiresAt > Date.now(), 'INVALID_SESSION', '이 방의 참가 인증이 필요합니다.');
-    return this.entry(session, bundle);
+    return { session, bundle };
   }
 
   /** @description 방의 존재만 확인하며 인증 전에는 명단과 참가자 정보를 공개하지 않는다. */

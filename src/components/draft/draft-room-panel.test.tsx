@@ -41,6 +41,19 @@ function render(content: React.ReactNode) {
 }
 
 describe('draft selection and ban results', () => {
+  it('팀 확인 중인 참가자에게만 미니게임을 열어 준다', () => {
+    const view = snapshot();
+    const controller = { snapshot: view, connected: true, pending: false, error: '', command: vi.fn(), reconnect: vi.fn() };
+    expect(render(<DraftRoomPanel onOpenArcade={vi.fn()} controller={controller} />)).not.toContain('미니게임 하기');
+    view.phase = 'LOBBY';
+    view.stageKind = null;
+    view.ballots = null;
+    view.heroResult = null;
+    expect(render(<DraftRoomPanel onOpenArcade={vi.fn()} controller={controller} />)).toContain('미니게임 하기');
+    expect(render(<DraftRoomPanel onOpenArcade={vi.fn()} controller={{ ...controller, connected: false }} />)).not.toContain('미니게임 하기');
+    expect(render(<DraftRoomPanel onOpenArcade={vi.fn()} controller={controller} admin />)).not.toContain('미니게임 하기');
+  });
+
   it('공수 미배정 투표 칸은 팀 번호로 색상을 구분하고 추첨 칸은 단색이다', () => {
     const props = { optionId: 'map', name: '예제 맵', count: 3, teamCounts: { A: 2, B: 1 } };
     const normal = render(<DraftMapVoteSlots {...props} />);

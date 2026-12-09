@@ -1,8 +1,12 @@
-export const DRAFT_AUDIO_FILES = {
+const PHASE_AUDIO_FILES = {
   mapStart: 'map-start', mapFirst: 'map-first', mapChange: 'map-change', countdown: 'countdown',
   mapComplete: 'map-complete', banBgm: 'ban-bgm', banStart: 'ban-start',
   banClick: 'ban-click', banConfirm: 'ban-confirm', banComplete: 'ban-complete',
 } as const;
+export const ARCADE_AUDIO_FILES = {
+  arcadeRevolver: 'revolver', arcadeSwatter: 'swatter', arcadeHit: 'hit', arcadeMiss: 'miss', arcadeFinish: 'finish',
+} as const;
+export const DRAFT_AUDIO_FILES = { ...PHASE_AUDIO_FILES, ...ARCADE_AUDIO_FILES };
 export type DraftSound = keyof typeof DRAFT_AUDIO_FILES;
 export type DraftAudioChannel = 'voice' | 'click' | 'countdown' | 'bgm' | 'result';
 export interface DraftPlayback { elapsedMs: () => number }
@@ -42,7 +46,9 @@ export function createDraftAudio() {
     if (!ctx) return Promise.reject(new Error('audio unavailable'));
     let buffer = buffers.get(sound);
     if (!buffer) {
-      buffer = fetch(`/draft-assets/audio/${DRAFT_AUDIO_FILES[sound]}.opus`, { signal: AbortSignal.timeout(20000) }).then(response => {
+      const file = Object.hasOwn(ARCADE_AUDIO_FILES, sound)
+        ? `/draft-arcade/${DRAFT_AUDIO_FILES[sound]}.wav` : `/draft-assets/audio/${DRAFT_AUDIO_FILES[sound]}.opus`;
+      buffer = fetch(file, { signal: AbortSignal.timeout(20000) }).then(response => {
         if (!response.ok) throw new Error('audio unavailable');
         return response.arrayBuffer();
       }).then(data => ctx.decodeAudioData(data)).then(value => {
@@ -63,8 +69,8 @@ export function createDraftAudio() {
     for (const channel of ['voice', 'click', 'countdown', 'bgm', 'result'] as const) stop(channel);
   }
   return {
-    preload() {
-      return Promise.allSettled((Object.keys(DRAFT_AUDIO_FILES) as DraftSound[]).map(load));
+    preload(sounds: readonly DraftSound[] = Object.keys(PHASE_AUDIO_FILES) as DraftSound[]) {
+      return Promise.allSettled(sounds.map(load));
     },
     async unlock() {
       const ctx = prepare();

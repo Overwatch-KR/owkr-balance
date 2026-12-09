@@ -1,7 +1,7 @@
 import type { Requester, UpstashRequest, UpstashResponse } from '@upstash/redis';
 
 interface StorageEndpoint { url: string; token: string }
-const READ_COMMANDS = new Set('GET EXISTS TTL PTTL HGET HGETALL HVALS HLEN HMGET MGET ZRANGE ZRANGEBYSCORE ZCARD SCAN PING TIME'.split(' '));
+const READ_COMMANDS = new Set('GET EXISTS TTL PTTL HGET HGETALL HVALS HLEN HMGET MGET ZRANGE ZRANGEBYSCORE ZCARD ZCOUNT ZSCORE SCAN PING TIME'.split(' '));
 const RETRY_AFTER_MS = 30_000;
 
 class StorageUnavailable extends Error {}

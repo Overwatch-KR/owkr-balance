@@ -94,6 +94,9 @@ export async function createRealtimeServer(options: RealtimeServerOptions) {
         if (url.pathname.endsWith('/refresh')) {
           respond(response, 200, await options.participantAuth.refresh(String(body.handle ?? ''), String(body.roomCode ?? ''))); return;
         }
+        if (url.pathname.endsWith('/arcade-identity')) {
+          respond(response, 200, await options.participantAuth.arcadeIdentity(String(body.handle ?? ''), String(body.roomCode ?? ''))); return;
+        }
         respond(response, 404, { code: 'NOT_FOUND' }); return;
       }
       requireDraft(request.headers.origin === options.allowedOrigin, 'ORIGIN_DENIED', '허용되지 않은 사이트 요청입니다.');

@@ -143,6 +143,16 @@ class BackupTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Select complete application prefixes'):
             backup.restore(self.archive.db, snapshot_id, self.local, m, ['scrims:'])
 
+    def test_arcade_scores_and_migration_state_survive_backup_restore(self):
+        scores, migrated = 'draft:v1:arcade:scores-points', 'draft:v1:arcade:scores-migrated'
+        self.local.execute_command('ZADD', scores, 186, 'player')
+        self.local.set(migrated, '1')
+        snapshot_id = self.archive.capture()
+        self.local.flushdb()
+        backup.restore(self.archive.db, snapshot_id, self.local, m, ['draft:v1:'], self.sync, True)
+        self.assertEqual(float(self.local.execute_command('ZSCORE', scores, 'player')), 186)
+        self.assertEqual(self.local.get(migrated), b'1')
+
     def test_recovery_skips_expired_sessions_and_preserves_absolute_expiry(self):
         self.local.set('match-live:v1:expired', '{}', px=80)
         self.local.set('match-shares:v1:active', '{}', px=5000)

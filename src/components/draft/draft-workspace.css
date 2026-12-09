@@ -1040,6 +1040,81 @@
     padding-bottom: 24px;
 }
 
+.draft-waiting-actions {
+    display: grid;
+    width: min(100%, 18rem);
+    gap: 10px;
+    margin: 20px auto 0;
+}
+
+.draft-waiting-action {
+    --waiting-accent: #8eecff;
+    --waiting-background: #0b111a;
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--waiting-accent) 32%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--waiting-accent) 9%, var(--waiting-background));
+    color: #f0f6ff;
+    font-size: .875rem;
+    font-weight: 650;
+    line-height: 1.25;
+    word-break: keep-all;
+}
+
+.draft-waiting-action-arcade svg {
+    flex: none;
+    color: var(--waiting-accent);
+}
+
+.draft-waiting-action-discord {
+    --waiting-accent: #a6adff;
+    --waiting-background: #5865f2;
+    background: var(--waiting-background);
+    color: white;
+}
+
+.draft-waiting-action:disabled {
+    opacity: .5;
+}
+
+.draft-waiting-action:focus-visible {
+    outline: 2px solid var(--waiting-accent);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .draft-waiting-action:not(:disabled):hover {
+        border-color: color-mix(in srgb, var(--waiting-accent) 74%, transparent);
+        background: color-mix(in srgb, var(--waiting-accent) 16%, var(--waiting-background));
+    }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .draft-waiting-action:not(:disabled):hover {
+        animation: draft-waiting-button-glow 1.65s ease-in-out infinite;
+    }
+
+    .draft-waiting-action:not(:disabled):hover > :is(img, svg) {
+        animation: draft-waiting-icon-hum 1.65s ease-in-out infinite;
+    }
+}
+
+@keyframes draft-waiting-button-glow {
+    0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--waiting-accent) 20%, transparent); }
+    50% { box-shadow: 0 0 19px color-mix(in srgb, var(--waiting-accent) 39%, transparent); }
+}
+
+@keyframes draft-waiting-icon-hum {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.13); }
+}
+
 .draft-entry-content > footer {
     margin-top: 16px;
 }

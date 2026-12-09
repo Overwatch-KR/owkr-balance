@@ -83,3 +83,9 @@ export function clearDraftBanRank(selection: readonly string[], rank: number): s
   while (next.length && !next[next.length - 1]) next.pop();
   return next;
 }
+
+export function canPlayDraftArcade(snapshot: DraftRoomSnapshot, connected: boolean): boolean {
+  return connected && snapshot.inputConnected && !snapshot.isOperator
+    && snapshot.phase === 'LOBBY' && snapshot.playStatus === 'NOT_STARTED'
+    && snapshot.participants.some(player => player.discordId === snapshot.selfDiscordId);
+}
