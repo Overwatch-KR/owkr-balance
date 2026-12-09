@@ -683,14 +683,6 @@ export function AppNavigationShell({ children }: AppNavigationShellProps) {
                             onNavigate={event => handleNavigationLink(event, '/participants')}
                         />
                         <NavigationLink
-                            active={isRouteActive('/scrims')}
-                            collapsed={isCollapsed}
-                            href="/scrims"
-                            icon={CalendarDays}
-                            label="내전 관리"
-                            onNavigate={event => handleNavigationLink(event, '/scrims')}
-                        />
-                        <NavigationLink
                             active={isUserSheetActive}
                             collapsed={isCollapsed}
                             href="/user-sheet"
@@ -702,6 +694,14 @@ export function AppNavigationShell({ children }: AppNavigationShellProps) {
                     </div>
 
                     <div className="mt-auto space-y-2 pt-4">
+                        <NavigationLink
+                            active={isRouteActive('/scrims')}
+                            collapsed={isCollapsed}
+                            href="/scrims"
+                            icon={CalendarDays}
+                            label="내전 기록"
+                            onNavigate={event => handleNavigationLink(event, '/scrims')}
+                        />
                         <NavigationButton
                             active={isGuideActive}
                             ariaExpanded={isGuideActive}
@@ -772,13 +772,6 @@ export function AppNavigationShell({ children }: AppNavigationShellProps) {
                     onNavigate={event => handleNavigationLink(event, '/participants')}
                 />
                 <MobileNavigationLink
-                    active={isRouteActive('/scrims')}
-                    href="/scrims"
-                    icon={CalendarDays}
-                    label="내전 관리"
-                    onNavigate={event => handleNavigationLink(event, '/scrims')}
-                />
-                <MobileNavigationLink
                     active={isUserSheetActive}
                     href="/user-sheet"
                     icon={FileSpreadsheet}
@@ -787,7 +780,7 @@ export function AppNavigationShell({ children }: AppNavigationShellProps) {
                     showError={navigationState.userSheetHasError}
                 />
                 <MobileNavigationButton
-                    active={isMoreOpen || isGuideActive}
+                    active={isMoreOpen || isGuideActive || isRouteActive('/scrims')}
                     ariaControls="mobile-more-dialog"
                     ariaExpanded={isMoreOpen}
                     ariaHasPopup="dialog"
@@ -832,6 +825,13 @@ export function AppNavigationShell({ children }: AppNavigationShellProps) {
                         <div className="space-y-1">
                             {REALTIME_DRAFT_ENABLED && <NavigationLink active={isRouteActive('/draft-control')}
                                 href="/draft-control" icon={Swords} label="밴픽 운영" onNavigate={event => handleNavigationLink(event, '/draft-control')} />}
+                            <NavigationLink
+                                active={isRouteActive('/scrims')}
+                                href="/scrims"
+                                icon={CalendarDays}
+                                label="내전 기록"
+                                onNavigate={event => handleNavigationLink(event, '/scrims')}
+                            />
                             <NavigationButton
                                 active={isGuideActive}
                                 ariaExpanded={isGuideActive}
