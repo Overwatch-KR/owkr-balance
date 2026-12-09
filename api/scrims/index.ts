@@ -13,7 +13,6 @@ import {
     deleteScrim,
     extendSatisfaction,
     getScrims,
-    openVote,
     resolveTiedBansRandomly,
     updateScrimReview,
 } from '../_lib/scrim-store.js';
@@ -40,13 +39,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const id = typeof body?.id === 'string' ? body.id : '';
             const action = body?.action;
             const kind = body?.kind === 'vote' || body?.kind === 'satisfaction' ? body.kind : null;
+            if (action === 'openVote' || (action === 'activateLink' && kind === 'vote')) {
+                return res.status(410).json({ error: '새 영웅 밴은 실시간 밴픽에서 진행해 주세요.' });
+            }
             if (action === 'delete') {
                 const deleted = await deleteScrim(redis, id, user.id);
                 return deleted ? res.status(204).end() : res.status(403).json({ error: '직접 만든 내전만 삭제할 수 있습니다.' });
             }
             const record = action === 'activateLink' && kind ? await activatePublicLink(redis, id, kind, Boolean(body?.regenerate))
                 : action === 'deactivateLink' && kind ? await deactivatePublicLink(redis, id, kind)
-                : action === 'openVote' ? await openVote(redis, id)
                 : action === 'closeVote' ? await closeVote(redis, id)
                 : action === 'addUsedBans' ? await addUsedBans(redis, id, body?.heroIds)
                 : action === 'confirmFinalBans' ? await confirmFinalBans(redis, id, body?.heroIds)

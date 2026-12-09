@@ -27,7 +27,7 @@ function LinkControlCard({
     pendingActionKey,
     satisfactionExpiresAt,
 }: LinkControlCardProps) {
-    const title = kind === 'vote' ? '영웅 밴 투표 링크' : '만족도 조사 링크';
+    const title = kind === 'vote' ? '이전 영웅 밴 투표 링크' : '만족도 조사 링크';
     const href = link ? `${window.location.origin}/participate/${link.token}` : '';
     const isDeactivating = pendingActionKey === `deactivateLink:${kind}`;
 
@@ -37,11 +37,7 @@ function LinkControlCard({
                 <div>
                     <h3 className="font-semibold text-white">{title}</h3>
                     <p className={`mt-1 text-xs ${link?.active ? 'text-emerald-300' : 'text-slate-400'}`}>
-                        {link?.active
-                            ? '활성화된 링크'
-                            : kind === 'vote'
-                                ? '투표를 열면 링크가 자동으로 생성됩니다.'
-                                : '비활성화된 내전 링크'}
+                        {link?.active ? '활성화된 링크' : '비활성화된 내전 링크'}
                     </p>
                 </div>
                 <span className={`rounded-sm border px-2 py-1 text-xs font-medium ${
@@ -102,13 +98,13 @@ function LinkControlCard({
                             </>
                         ) : '링크 비활성화'}
                     </button>
-                    <button
+                    {kind === 'satisfaction' && <button
                         type="button"
                         className="btn-ghost w-full"
                         onClick={() => onAction('activateLink', { kind, regenerate: true })}
                     >
                         새 링크 생성
-                    </button>
+                    </button>}
                 </div>
             ) : null}
         </section>
@@ -123,7 +119,7 @@ interface ScrimOperationsTabProps {
 }
 
 /**
- * @description 내전의 투표 및 만족도 공개 링크 상태와 운영 동작을 표시한다.
+ * @description 만족도 조사와 이미 발급된 이전 영웅 밴 투표 링크를 관리한다.
  */
 export function ScrimOperationsTab({
     onAction,
@@ -134,15 +130,15 @@ export function ScrimOperationsTab({
     return (
         <section className="card" role="tabpanel" id="scrim-panel-operations" aria-labelledby="scrim-tab-operations">
             <h2 className="text-lg font-semibold text-white">운영 및 참여 링크</h2>
-            <p className="mt-1 text-sm text-slate-400">투표와 만족도 링크를 각각 관리합니다.</p>
+            <p className="mt-1 text-sm text-slate-400">새 영웅 밴은 실시간 밴픽에서 진행합니다.</p>
             <div className="mt-5 grid gap-3 md:grid-cols-2">
-                <LinkControlCard
+                {scrim.publicLinks?.vote && <LinkControlCard
                     kind="vote"
                     link={scrim.publicLinks?.vote}
                     onAction={onAction}
                     onCopy={onCopy}
                     pendingActionKey={pendingActionKey}
-                />
+                />}
                 <LinkControlCard
                     kind="satisfaction"
                     link={scrim.publicLinks?.satisfaction}
@@ -152,14 +148,10 @@ export function ScrimOperationsTab({
                     pendingActionKey={pendingActionKey}
                 />
             </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" className="btn-primary" onClick={() => onAction('openVote')}>
-                    영웅 밴 투표 열기
-                </button>
-                <button type="button" className="btn-ghost" onClick={() => onAction('closeVote')}>
-                    투표 수동 마감
-                </button>
-            </div>
+            {Boolean(scrim.voteOpenedAt) && !scrim.voteClosedAt && (
+                <button type="button" className="btn-ghost mt-4" disabled={pendingActionKey === 'closeVote:'}
+                    onClick={() => onAction('closeVote')}>이전 투표 마감</button>
+            )}
         </section>
     );
 }

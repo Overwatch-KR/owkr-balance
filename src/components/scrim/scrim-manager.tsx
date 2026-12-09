@@ -56,7 +56,7 @@ type HeroPickerMode = 'final' | 'used' | null;
 
 const DETAIL_TABS: Array<{ id: DetailTab; label: string; icon: typeof Link2 }> = [
     { id: 'operations', label: '운영 및 링크', icon: Link2 },
-    { id: 'ban', label: '영웅 밴', icon: ShieldBan },
+    { id: 'ban', label: '이전 영웅 밴', icon: ShieldBan },
     { id: 'satisfaction', label: '만족도 결과', icon: Star },
     { id: 'review', label: '내전 후기', icon: NotebookPen },
 ];
@@ -88,7 +88,7 @@ export function ScrimManager({ csrfToken, players, userId }: ScrimManagerProps) 
     const [date, setDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()));
     const [startTime, setStartTime] = useState('21:00');
     const [selectedId, setSelectedId] = useState('');
-    const [activeTab, setActiveTab] = useState<DetailTab>('operations');
+    const [requestedTab, setActiveTab] = useState<DetailTab>('operations');
     const [heroPickerMode, setHeroPickerMode] = useState<HeroPickerMode>(null);
     const [isRandomModalOpen, setIsRandomModalOpen] = useState(false);
     const [isGuideOpen, setIsGuideOpen] = useState(false);
@@ -116,6 +116,12 @@ export function ScrimManager({ csrfToken, players, userId }: ScrimManagerProps) 
         [scrims, selectedId],
     );
     const selectedScrimId = selected?.id;
+    const hasLegacyVote = Boolean(selected && (
+        selected.publicLinks?.vote || selected.voteOpenedAt || selected.voteClosedAt
+        || selected.votes.length || selected.finalBanDecision || selected.usedBanHeroIds.length
+    ));
+    const detailTabs = hasLegacyVote ? DETAIL_TABS : DETAIL_TABS.filter(tab => tab.id !== 'ban');
+    const activeTab = requestedTab === 'ban' && !hasLegacyVote ? 'operations' : requestedTab;
 
     const voteCounts = useMemo<VoteCount[]>(() => {
         if (!selected) return [];
@@ -168,7 +174,7 @@ export function ScrimManager({ csrfToken, players, userId }: ScrimManagerProps) 
             : event.key === 'End'
                 ? tabs.length - 1
                 : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-        const nextTab = DETAIL_TABS[nextIndex];
+        const nextTab = detailTabs[nextIndex];
         setActiveTab(nextTab.id);
         tabs[nextIndex]?.focus();
     };
@@ -204,11 +210,8 @@ export function ScrimManager({ csrfToken, players, userId }: ScrimManagerProps) 
             }
             const messages: Record<string, string> = {
                 create: '내전을 등록했습니다.',
-                openVote: '영웅 밴 투표를 열고 참여 링크를 생성했습니다.',
                 closeVote: '영웅 밴 투표를 마감했습니다.',
-                activateLink: payload.kind === 'satisfaction'
-                    ? '만족도 조사 링크를 활성화했습니다.'
-                    : '영웅 밴 투표 링크를 활성화했습니다.',
+                activateLink: '만족도 조사 링크를 활성화했습니다.',
                 deactivateLink: payload.kind === 'satisfaction'
                     ? '만족도 조사 링크를 비활성화했습니다.'
                     : '영웅 밴 투표 링크를 비활성화했습니다.',
@@ -286,7 +289,7 @@ export function ScrimManager({ csrfToken, players, userId }: ScrimManagerProps) 
         <>
             <div>
                 <PageHeader
-                    title="내전 관리"
+                    title="내전 기록"
                     description="내전 일정과 참여 링크, 결과 기록을 관리합니다."
                     actions={(
                         <button type="button" className="btn-ghost" onClick={() => setIsGuideOpen(true)}>
@@ -407,7 +410,7 @@ export function ScrimManager({ csrfToken, players, userId }: ScrimManagerProps) 
                                     aria-orientation="horizontal"
                                     onKeyDown={handleDetailTabKeyDown}
                                 >
-                                    {DETAIL_TABS.map(tab => {
+                                    {detailTabs.map(tab => {
                                         const Icon = tab.icon;
                                         const isActive = activeTab === tab.id;
                                         return (

@@ -54,7 +54,9 @@ describe('AppNavigationShell', () => {
         expect(markup).toContain('href="/user-sheet"');
         expect(markup).not.toContain('href="/event-participants"');
         expect(markup).toContain('src="/favicon.webp"');
-        expect(markup).toContain('내전 관리');
+        expect(markup).toContain('내전 기록');
+        expect(markup).not.toContain('내전 관리');
+        expect(markup.match(/href="\/scrims"/g)).toHaveLength(1);
         expect(markup.match(/aria-current="page"/g)).toHaveLength(2);
     });
 

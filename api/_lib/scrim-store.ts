@@ -194,22 +194,6 @@ export const deactivatePublicLink = async (redis: Redis, id: string, kind: Publi
     })
 );
 
-export const openVote = async (redis: Redis, id: string): Promise<ScrimRecord | null> => (
-    updateScrim(redis, id, record => {
-        if (Date.now() >= record.customGameStartsAt) return false;
-        const currentLink = record.publicLinks?.vote;
-        record.publicLinks = {
-            ...record.publicLinks,
-            vote: !currentLink || !currentLink.active
-                ? { token: buildToken(), active: true, createdAt: Date.now() }
-                : currentLink,
-        };
-        record.voteOpenedAt = Date.now();
-        record.voteClosedAt = undefined;
-        return true;
-    })
-);
-
 export const closeVote = async (redis: Redis, id: string): Promise<ScrimRecord | null> => (
     updateScrim(redis, id, record => {
         if (!record.voteOpenedAt) return false;
