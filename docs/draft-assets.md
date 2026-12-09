@@ -38,3 +38,7 @@ pnpm assets:overwatch
 ## 2026-10-23 맵 이미지 검토
 
 31개 맵의 이미지·ID·이름·경로를 모아 시각 검토하고, 디코딩·크기·SHA-256을 확인했다. 다른 30개는 유지했다. 콜로세오는 공식 자료의 골목 구도 `Rome_Colosseo_01`에서 콜로세움이 크게 보이는 `Rome_Colosseo_04`로 교체했다. 출처는 [Blizzard Press Center](https://blizzard.gamespress.com/en-GB/Overwatch-2-Launch)이며, 재수집 시 `pressAsset` 이름으로 새 공개 미리보기 주소를 해석한다. 만료되는 다운로드 서명 주소는 manifest에 저장하지 않는다.
+
+## 2026-12-09 허드슨 추가
+
+[블리자드 시즌 6 안내](https://overwatch.blizzard.com/ko-kr/news/24316571/)에 따라 허드슨을 공격 영웅으로 등록했다. 초상화는 OverFast 색인의 Blizzard CDN 원본을 사용했다. 새 방이 사용하는 기본 영웅 카탈로그는 55명이다.

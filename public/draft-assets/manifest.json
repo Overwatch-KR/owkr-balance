@@ -299,6 +299,23 @@
     },
     {
       "kind": "heroes",
+      "id": "hudson",
+      "name": "허드슨",
+      "role": "damage",
+      "sourcePage": "https://overwatch.blizzard.com/ko-kr/heroes/hudson/",
+      "sourceUrl": "https://d15f34w2p8l1cc.cloudfront.net/overwatch/d264b22e6ddd205ff85afb6711ad1c1eeaeb812a9f2b0b9a0a54d3df0db9c10e.png",
+      "localPath": "/hero/damage/hudson.webp",
+      "mime": "image/webp",
+      "bytes": 11034,
+      "sha256": "d4ed04b307b504e9a81e07dbaf5d38bfe310885785ac321c8bf68cc163be930f",
+      "sourceMime": "image/png",
+      "sourceBytes": 169799,
+      "sourceSha256": "d264b22e6ddd205ff85afb6711ad1c1eeaeb812a9f2b0b9a0a54d3df0db9c10e",
+      "sourceFetchedAt": "2026-12-09T05:52:59.425Z",
+      "localAssetPolicy": "Existing role portrait when present; indexed download only for missing portraits."
+    },
+    {
+      "kind": "heroes",
       "id": "illari",
       "name": "일리아리",
       "role": "support",
