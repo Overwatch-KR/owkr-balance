@@ -57,7 +57,20 @@ export const DEFAULT_DRAFT_MAP_CATALOG: DraftCatalog<DraftMap> = { approval, ent
   {"mapId": "watchpoint-gibraltar", "canonicalMapId": "watchpoint-gibraltar", "nameKo": "감시 기지: 지브롤터", "nameEn": "Watchpoint: Gibraltar", "mode": "ESCORT", "active": true},
 ] };
 
-export const DEFAULT_DRAFT_HERO_CATALOG: DraftCatalog<DraftHero> = { approval, entries: [
+const heroApproval = {
+  ...approval,
+  version: 'owkr-custom-2026-12-09',
+  approvedAt: 1796742000000,
+  verifiedAt: '2026-12-09',
+  gameBuild: '2026 Season 6 / custom scrim pool',
+  sources: [
+    'https://overwatch.blizzard.com/ko-kr/news/24316571/',
+    'https://overwatch.blizzard.com/en-us/heroes/hudson/',
+    ...approval.sources,
+  ],
+};
+
+export const DEFAULT_DRAFT_HERO_CATALOG: DraftCatalog<DraftHero> = { approval: heroApproval, entries: [
   {"heroId": "ana", "nameKo": "아나", "role": "SUPPORT", "active": true},
   {"heroId": "anran", "nameKo": "안란", "role": "DPS", "active": true},
   {"heroId": "ashe", "nameKo": "애쉬", "role": "DPS", "active": true},
@@ -76,6 +89,7 @@ export const DEFAULT_DRAFT_HERO_CATALOG: DraftCatalog<DraftHero> = { approval, e
   {"heroId": "genji", "nameKo": "겐지", "role": "DPS", "active": true},
   {"heroId": "hanzo", "nameKo": "한조", "role": "DPS", "active": true},
   {"heroId": "hazard", "nameKo": "해저드", "role": "TANK", "active": true},
+  {"heroId": "hudson", "nameKo": "허드슨", "role": "DPS", "active": true},
   {"heroId": "illari", "nameKo": "일리아리", "role": "SUPPORT", "active": true},
   {"heroId": "jetpack-cat", "nameKo": "제트팩 캣", "role": "SUPPORT", "active": true},
   {"heroId": "junker-queen", "nameKo": "정커퀸", "role": "TANK", "active": true},
