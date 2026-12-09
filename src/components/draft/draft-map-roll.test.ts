@@ -78,7 +78,7 @@ describe('map roulette presentation', () => {
     expect(plan.voteSlots).toEqual([]);
     expect(plan.phases.map(phase => phase.kind)).toEqual(['MAP']);
     expect(plan.phases[0].slots).toHaveLength(abstained.candidates.eligiblePool.length);
-    const landslide = example([8, 2, 0, 0]);
+    const landslide = example([8, 1, 1, 0]);
     expect(createDraftMapRollPlan(landslide).phases).toEqual([]);
     expect(createDraftMapRollPlan({ ...landslide, mapResult: { ...landslide.mapResult, method: 'POTG' } }).resultAtMs).toBe(0);
     expect(createDraftMapRollPlan(example([0, 0, 0, 10])).phases).toEqual([]);
