@@ -1,7 +1,7 @@
 import './draft-workspace.css';
 import type { DraftMapSelection } from '#domain/draft';
 import { useDraftAudio } from '@application/draft/use-draft-audio';
-import { DRAFT_FEARLESS_LABELS, getDraftTeamLabel, getDraftSideSummary } from './draft-room-view';
+import { canPlayDraftArcade, DRAFT_FEARLESS_LABELS, getDraftTeamLabel, getDraftSideSummary } from './draft-room-view';
 import { useState } from 'react';
 import { DraftMapSetup } from './draft-map-setup';
 import { DraftMapPick } from './draft-map-pick';
@@ -15,6 +15,7 @@ import { DraftRoomHeader } from './draft-room-header';
 import { DraftConnectionStatus } from './draft-connection-status';
 import { DraftOperatorActions } from './draft-operator-actions';
 import { DraftClosedRoom } from './draft-closed-room';
+import { WaitingArcadeButton } from './waiting-arcade/waiting-arcade-entry';
 import type { DraftRoomController } from '@application/draft/use-draft-room';
 
 const ROLE_LABELS = { TANK: '탱커', DPS: '공격', SUPPORT: '지원' } as const;
@@ -24,6 +25,7 @@ interface DraftRoomPanelProps {
   controller: DraftRoomController;
   admin?: boolean;
   sound?: ReturnType<typeof useDraftAudio>;
+  onOpenArcade?: () => void;
 }
 
 export function DraftRoomPanel({ sound, ...props }: DraftRoomPanelProps) {
@@ -35,7 +37,7 @@ function DraftRoomWithAudio(props: Omit<DraftRoomPanelProps, 'sound'>) {
   return <DraftRoomContent {...props} sound={sound} />;
 }
 
-function DraftRoomContent({ controller, admin = false, sound }: Omit<DraftRoomPanelProps, 'sound'> & { sound: ReturnType<typeof useDraftAudio> }) {
+function DraftRoomContent({ controller, admin = false, sound, onOpenArcade }: Omit<DraftRoomPanelProps, 'sound'> & { sound: ReturnType<typeof useDraftAudio> }) {
   const snapshot = controller.snapshot;
   const [dialog, setDialog] = useState<'operator' | 'fearless' | null>(null);
   const [notice, setNotice] = useState('');
@@ -70,6 +72,8 @@ function DraftRoomContent({ controller, admin = false, sound }: Omit<DraftRoomPa
       <h3 className="font-semibold text-white">입장 완료 · 자동 준비 상태입니다</h3>
       <p className="mt-2 text-sm text-slate-400">{self.displayName} · {getDraftTeamLabel(self.team, snapshot.mapResult?.firstAttackTeam)} · {ROLE_LABELS[self.role]} · 입장 {snapshot.readyCount}/10</p>
       <p className="mt-2 text-xs text-slate-500">내 팀과 역할을 확인해 주세요. 참가자 전원 마이크 필수입니다.</p>
+      {!admin && onOpenArcade && canPlayDraftArcade(snapshot, controller.connected)
+        && <div className="mt-3"><WaitingArcadeButton onClick={onOpenArcade} /></div>}
     </section>}
     {snapshot.phase === 'LOBBY' && snapshot.participants.length === 0 && <section className="border-y border-slate-800 py-5"><h3 className="font-semibold text-white">참가자 로그인 대기방이 열렸습니다</h3><p className="mt-2 text-sm text-slate-400">방 링크를 먼저 공유해 주세요. 참가자는 디스코드 로그인 후 대기하며, 대진표에서 10명을 편성하면 자동으로 입장합니다.</p></section>}
     {snapshot.phase === 'LOBBY' && !showMapSetup && <p className="text-xs text-slate-400">맵 선정: {snapshot.mapSelection.mode === 'VOTE' ? '참가자 투표' : `팟지 · ${snapshot.participants.find(player => player.discordId === snapshot.mapSelection.pickerDiscordId)?.displayName ?? '선수 지정 필요'}`}</p>}

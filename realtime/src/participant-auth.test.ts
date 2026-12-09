@@ -33,7 +33,7 @@ async function setup(discordId?: string, siteAdminParticipant = false, waitingCo
     calls.push(String(input));
     return new Response(JSON.stringify(String(input).endsWith('/token')
       ? { access_token: 'secret-oauth-access-token', token_type: 'Bearer', scope: 'identify' }
-      : { id: discordId ?? fixture.identities[1].discordUserId, username: 'participant' }), { status: 200 });
+      : { id: discordId ?? fixture.identities[1].discordUserId, username: 'participant', avatar: 'a'.repeat(32) }), { status: 200 });
   }) as typeof fetch;
   const auth = new DraftParticipantAuth({ engine, appOrigin: 'https://site.invalid', publicOrigin: 'https://draft.invalid',
     clientId: 'client', clientSecret: 'secret', privateKey: keys.privateKey, fetch: fetcher });
@@ -48,6 +48,10 @@ describe('participant-specific OAuth and same-site recovery', () => {
     const session = await app.auth.exchange(redirect.searchParams.get('draft_code')!, contextHash);
     expect(session.admission).toMatchObject({ status: 'WAITING', participantCount: 0 });
     expect(session.ticket).toBeUndefined();
+    await expect(app.auth.arcadeIdentity(session.handle, app.roomCode)).resolves.toEqual({
+      discordId: app.fixture.identities[1].discordUserId, displayName: 'participant', avatarHash: 'a'.repeat(32),
+    });
+    await expect(app.auth.arcadeIdentity('h'.repeat(43), app.roomCode)).rejects.toMatchObject({ code: 'PARTICIPANT_SESSION_EXPIRED' });
     const expiresAt = (await app.engine.requireRoom(app.roomCode)).room.expiresAt;
     for (const count of [5, 10]) {
       app.fixture.store.setSource('LOCAL23456', { revision: count, expiresAt,
@@ -77,6 +81,7 @@ describe('participant-specific OAuth and same-site recovery', () => {
       participants: app.fixture.identities.map(identity => ({ discordUserId: identity.discordUserId, position: null })),
     });
     expect(await app.auth.refresh(session.handle, app.roomCode)).toMatchObject({ admission: { status: 'EXCLUDED', participantCount: 10 } });
+    await expect(app.auth.arcadeIdentity(session.handle, app.roomCode)).rejects.toMatchObject({ code: 'NOT_PARTICIPANT' });
     app.fixture.store.identities.push({ id: 'new-sheet', discordUserId: discordId, battleTag: '추가참가자#1234' });
     app.fixture.store.setSource('LOCAL23456', { revision: 3, expiresAt,
       participants: app.fixture.identities.slice(0, 10).map((identity, i) => ({ discordUserId: i === 1 ? discordId : identity.discordUserId, position: SOURCE_POSITIONS[i] })),

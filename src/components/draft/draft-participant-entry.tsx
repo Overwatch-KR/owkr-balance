@@ -1,3 +1,5 @@
+import { DiscordLoginButton } from '../common/discord-login-button';
+
 interface DraftParticipantEntryProps {
   authFailure?: string;
   pending: boolean;
@@ -21,9 +23,9 @@ export function DraftParticipantEntry({ pending, error, login, reconnect, authFa
           <h2 className="text-xl font-semibold text-white">디스코드로 미리 로그인하세요</h2>
           <p className="mt-3 text-sm leading-6 text-slate-400">아직 명단이나 티어 입력이 끝나지 않아도 로그인할 수 있습니다. 로그인 후 대기하다가 내 명단과 팀이 정해지면 자동으로 입장합니다.</p>
           {failureMessage && <p className="mt-5 border-l-2 border-amber-500 bg-amber-500/5 px-3 py-3 text-center text-sm leading-6 text-amber-200" role="alert">{failureMessage}</p>}
-          <button type="button" className="mt-6 min-h-12 w-full rounded-md bg-[#5865f2] px-5 py-3 font-semibold text-white disabled:opacity-50" disabled={pending || roomUnavailable} onClick={() => void login()}>
+          <DiscordLoginButton className="mt-6" disabled={pending || roomUnavailable} onClick={() => void login()}>
             {pending ? '디스코드 인증으로 이동 중…' : authFailure ? '디스코드로 다시 인증' : '디스코드로 로그인하고 대기'}
-          </button>
+          </DiscordLoginButton>
           {error && <p className="mt-4 text-sm text-amber-200" role="status">{error}</p>}
           {!roomUnavailable && <button type="button" className="mt-3 min-h-10 px-3 text-xs text-slate-400 underline" onClick={reconnect}>기존 참가 인증으로 다시 연결</button>}
           <p className="mt-5 text-xs text-slate-500">일반 사이트의 관리자 로그인으로는 참가할 수 없습니다.</p>

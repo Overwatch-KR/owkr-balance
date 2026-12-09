@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { parseCookie, stringifySetCookie } from 'cookie';
 import { disableResponseCache, getRequestOrigin } from '../_lib/http.js';
+import { handleDraftArcade, handleDraftArcadeAvatar, isDraftArcadeAction } from '../_lib/draft-arcade.js';
 
 const CONTEXT_COOKIE = 'owkr_draft_oauth_context';
 
@@ -11,6 +12,7 @@ const BRIDGE_FAILURES: Record<string, { status: number; error: string }> = {
   INACTIVE_ROOM: { status: 410, error: '현재 사용 중인 내전 방이 아닙니다. 운영자에게 새 공유 링크를 요청해 주세요.' },
   SOURCE_OUTDATED: { status: 503, error: '최신 명단을 확인하고 있습니다. 잠시 후 다시 확인해 주세요.' },
   NOT_PARTICIPANT: { status: 403, error: '이 내전 명단에 등록된 디스코드 계정으로 참여해 주세요. 운영자에게 명단을 확인해 주세요.' },
+  ARCADE_NOT_WAITING: { status: 409, error: '내전 대기 중에 랭킹을 이용할 수 있습니다.' },
   EXCHANGE_EXPIRED: { status: 401, error: '참가 인증 교환 코드가 만료되었거나 이미 사용되었습니다. 방에서 다시 인증해 주세요.' },
   INVALID_AUTH_CONTEXT: { status: 401, error: '인증을 시작한 브라우저에서 다시 참여해 주세요.' },
   INVALID_SESSION: { status: 401, error: '이 방의 참가 인증이 필요합니다. 디스코드로 다시 참여해 주세요.' },
@@ -23,12 +25,15 @@ const BRIDGE_FAILURES: Record<string, { status: number; error: string }> = {
 /** @description 같은 사이트의 별도 HttpOnly 쿠키로 참가자 세션을 복구하며 관리자 쿠키는 발급하지 않는다. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   disableResponseCache(res);
+  const secret = process.env.DRAFT_BRIDGE_SECRET;
+  if (req.method === 'GET' && req.query?.player && secret && secret.length >= 32) {
+    return handleDraftArcadeAvatar(req.query, secret, res);
+  }
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST 요청이 필요합니다.' }); }
   if (req.headers.origin !== getRequestOrigin(req) || !req.headers['content-type']?.startsWith('application/json')) {
     return res.status(403).json({ error: '같은 사이트에서 요청해 주세요.' });
   }
   const base = process.env.DRAFT_REALTIME_URL;
-  const secret = process.env.DRAFT_BRIDGE_SECRET;
   if (!base || !secret || secret.length < 32) return res.status(503).json({ error: '참가자 인증 서버가 아직 연결되지 않았습니다.' });
   const body = req.body as { action?: unknown; roomCode?: unknown; code?: unknown } | undefined;
   const cookies = parseCookie(req.headers.cookie ?? '');
@@ -48,6 +53,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   };
   const contextHash = (value: string) => createHash('sha256').update(value).digest('hex');
   try {
+    if (isDraftArcadeAction(body?.action)) {
+      if (typeof body.roomCode !== 'string' || !/^[A-Z2-9]{10}$/.test(body.roomCode)) return res.status(400).json({ error: '방 코드를 확인해 주세요.' });
+      const { roomCode } = body;
+      const handle = cookies[`owkr_draft_participant_${roomCode}`];
+      if (!handle || !/^[\w-]{43}$/.test(handle)) return res.status(401).json({ error: '랭킹을 이용하려면 디스코드로 참여해 주세요.' });
+      return await handleDraftArcade(body.action, body, roomCode, handle, secret, res, () => call('arcade-identity', { roomCode, handle }));
+    }
     if (body?.action === 'start') {
       if (typeof body.roomCode !== 'string' || !/^[A-Z2-9]{10}$/.test(body.roomCode)) return res.status(400).json({ error: '방 코드를 확인해 주세요.' });
       const context = randomBytes(32).toString('base64url');

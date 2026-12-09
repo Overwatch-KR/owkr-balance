@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 PREFIXES = ('user-sheet:', 'scrims:', 'events:', 'match-live:', 'match-shares:', 'player-note:', 'draft:v1:')
 META = 'owkr:storage-sync:v1'
-READS = frozenset('GET EXISTS TTL PTTL HGET HGETALL HVALS HLEN HMGET MGET ZRANGE ZRANGEBYSCORE ZCARD PING TIME'.split())
+READS = frozenset('GET EXISTS TTL PTTL HGET HGETALL HVALS HLEN HMGET MGET ZRANGE ZRANGEBYSCORE ZCARD ZCOUNT ZSCORE PING TIME'.split())
 QUOTA_RETRY_SECONDS = 3600
 KST = timezone(timedelta(hours=9))
 
@@ -165,6 +165,24 @@ def snapshot(client, key):
     return state, metadata
 
 
+def merge_arcade_profile(current, alternate):
+    try:
+        profile, other = json.loads(current), json.loads(alternate)
+        if not isinstance(profile, dict) or not isinstance(other, dict):
+            return current
+        points, other_points = profile.get('weaponScore'), other.get('weaponScore')
+        if not isinstance(other_points, int) or (isinstance(points, int) and points >= other_points):
+            return current
+        profile['weaponScore'] = other_points
+        if 'weapon' in other:
+            profile['weapon'] = other['weapon']
+        else:
+            profile.pop('weapon', None)
+        return dumps(profile)
+    except (TypeError, ValueError):
+        return current
+
+
 def merge(key, left, lv, right, rv):
     lp, lk, le = split(key, left)
     rp, rk, re = split(key, right)
@@ -179,6 +197,14 @@ def merge(key, left, lv, right, rv):
         source = rp if use_remote else lp
         if not winner['deleted'] and name in source:
             merged[name] = source[name]
+        if name in merged and name in lp and name in rp:
+            if key in ('draft:v1:arcade:scores', 'draft:v1:arcade:scores-points'):
+                merged[name] = max((lp[name], rp[name]), key=float)
+                history[name] = dict(winner, hash=digest(merged[name]))
+            elif key == 'draft:v1:arcade:names':
+                alternate = lp[name] if use_remote else rp[name]
+                merged[name] = merge_arcade_profile(merged[name], alternate)
+                history[name] = dict(winner, hash=digest(merged[name]))
     if not merged:
         return empty(), history
     kind = rk if rk != 'none' else lk

@@ -4,8 +4,10 @@ import { draftRequest, useDraftRoom } from '@application/draft/use-draft-room';
 import { DraftParticipantWaiting } from './draft-participant-waiting';
 import { DraftParticipantEntry } from './draft-participant-entry';
 import { DraftRoomPanel } from './draft-room-panel';
+import { canPlayDraftArcade } from './draft-room-view';
 import { DraftEntryHeader } from './draft-entry-header';
 import { DraftClosedRoom } from './draft-closed-room';
+import { WaitingArcadeEntry } from './waiting-arcade/waiting-arcade-entry';
 
 /** @description 공유 링크에서만 해당 방의 참가자 Discord 인증과 투표 화면을 연다. */
 export function PublicDraftPage() {
@@ -37,16 +39,16 @@ export function PublicDraftPage() {
   };
   const entryScreen = !controller.snapshot || controller.roomClosed || controller.participantAuthRequired
     || Boolean(controller.admission) || Boolean(authFailure) || !validCode;
-  return <main className={`draft-public-page app-canvas bg-surface text-slate-200 ${entryScreen ? 'draft-entry-page' : ''}`}>
+  const renderRoom = (onOpenArcade?: () => void) => <main className={`draft-public-page app-canvas bg-surface text-slate-200 ${entryScreen ? 'draft-entry-page' : ''}`}>
     <div className={`draft-public-content mx-auto w-full ${entryScreen ? 'draft-entry-content' : ''}`}>
       {entryScreen && <DraftEntryHeader />}
       {controller.roomClosed || ['ROOM_CLOSED', 'ROOM_EXPIRED', 'INACTIVE_ROOM'].includes(authFailure) ? <DraftClosedRoom reason={authFailure || controller.roomUnavailableReason} /> : !validCode ? <section className="app-status-content mx-auto border-y border-slate-700 py-10 text-center">
         <h2 className="text-xl font-semibold text-white">참가 인증을 다시 시작해 주세요</h2>
         <p className="mt-3 text-sm text-amber-200" role="alert">인증 요청이 만료되었거나 유효한 내전 공유 링크를 확인할 수 없습니다.</p>
         <p className="mt-3 text-sm text-slate-400">공유받은 내전 링크를 다시 열어 주세요. 링크가 없거나 방이 만료되었다면 운영자에게 새 링크를 요청해 주세요.</p>
-      </section> : controller.admission ? <DraftParticipantWaiting admission={controller.admission} error={error || controller.error} login={login} pending={pending} />
+      </section> : controller.admission ? <DraftParticipantWaiting admission={controller.admission} error={error || controller.error} login={login} pending={pending} onOpenArcade={onOpenArcade} />
         : controller.snapshot && !controller.participantAuthRequired
-        ? <DraftRoomPanel controller={controller} sound={sound} />
+        ? <DraftRoomPanel controller={controller} sound={sound} onOpenArcade={onOpenArcade} />
         : authFailure || controller.participantAuthRequired
           ? <DraftParticipantEntry pending={pending} error={error || (controller.error === '디스코드로 참여해 주세요.' ? '' : controller.error)} login={login} authFailure={authFailure} reconnect={() => { setAuthFailure(''); controller.reconnect(); }} />
           : <section className="mx-auto w-full max-w-lg border-y border-slate-700 py-10 text-center">
@@ -57,4 +59,15 @@ export function PublicDraftPage() {
       <footer className="mt-2 shrink-0 text-center text-[10px] text-slate-600">Overwatch © Blizzard Entertainment</footer>
     </div>
   </main>;
+
+  const { admission, snapshot } = controller;
+  if (validCode && !authFailure && !controller.roomClosed && !controller.participantAuthRequired) {
+    if (admission?.status === 'WAITING' && !error && !controller.error && !pending) {
+      return <WaitingArcadeEntry key={`${code}:admission`} roomCode={code}>{renderRoom}</WaitingArcadeEntry>;
+    }
+    if (!admission && snapshot && canPlayDraftArcade(snapshot, controller.connected)) {
+      return <WaitingArcadeEntry key={`${code}:${snapshot.gameId}:${snapshot.epoch}`} roomCode={code}>{renderRoom}</WaitingArcadeEntry>;
+    }
+  }
+  return renderRoom();
 }
