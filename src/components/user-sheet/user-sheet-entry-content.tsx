@@ -76,6 +76,22 @@ export function UserSheetEntryContent({
     onSave,
     validationMessage,
 }: UserSheetEntryContentProps) {
+    const createdAt = new Date(entry.createdAt);
+    const registrationDate = (
+        <span className="text-xs text-slate-400">
+            최초 등록일 · {Number.isFinite(createdAt.getTime()) ? (
+                <time dateTime={createdAt.toISOString()}>
+                    {createdAt.toLocaleDateString('ko-KR', {
+                        timeZone: 'Asia/Seoul',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                    })}
+                </time>
+            ) : '확인할 수 없음'}
+        </span>
+    );
+
     return (
         <section
             id="user-sheet-entry-detail"
@@ -92,6 +108,7 @@ export function UserSheetEntryContent({
                                         현재 참가자
                                     </span>
                                 )}
+                                {registrationDate}
                                 <span className="truncate text-xs text-slate-400">
                                     최종 수정 · {entry.updatedByName} · {new Date(entry.updatedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}
                                 </span>
@@ -168,6 +185,7 @@ export function UserSheetEntryContent({
                                         현재 참가자
                                     </span>
                                 )}
+                                {registrationDate}
                                 <span className="text-xs text-slate-400">
                                     최종 수정 · {entry.updatedByName} · {new Date(entry.updatedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}
                                 </span>
